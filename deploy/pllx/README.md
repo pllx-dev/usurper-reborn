@@ -1,0 +1,43 @@
+# Parallax deploy overlay
+
+Runs upstream's three-container stack (game, web proxy, nginx) with these changes:
+
+- **Private publishing only.** nginx is published on `127.0.0.1` (for `cloudflared`) and
+  `BIND_IP`; the game's raw-TCP port on `BIND_IP` only. Never `0.0.0.0`: Docker-published
+  ports bypass ufw.
+- **Real client addresses.** [`nginx.conf`](nginx.conf) is upstream's plus
+  `real_ip_header CF-Connecting-IP`, trusted only from the Docker bridge. Without it every
+  player behind a Cloudflare Tunnel shares one address and the per-IP WebSocket cap (8).
+- **Mods.** `mods/GameData/` is mounted into the game container (see [`mods/`](../../mods/README.md)).
+- **Admin password** from `deploy/pllx/secrets/usurper.env` (`BALANCE_PASS=...`, mode 0600,
+  gitignored). Unset, the admin dashboard stays locked.
+
+## First deploy
+
+```bash
+git clone https://github.com/pllx-dev/usurper-reborn.git && cd usurper-reborn
+cp deploy/pllx/.env.example deploy/pllx/.env            # fill in
+install -d -m 700 deploy/pllx/secrets
+( umask 077; echo "BALANCE_PASS=$(openssl rand -base64 30)" > deploy/pllx/secrets/usurper.env )
+deploy/pllx/compose.sh up -d --build
+```
+
+Then route the public hostname to `http://127.0.0.1:$HTTP_PORT` in your Cloudflare Tunnel.
+
+## Day to day
+
+```bash
+deploy/pllx/compose.sh ps
+deploy/pllx/compose.sh logs -f usurper-game
+git pull && deploy/pllx/compose.sh up -d --build        # ship code changes
+deploy/pllx/compose.sh restart usurper-game             # ship mods/GameData changes only
+```
+
+Back up the world (SQLite in volume `usurper_usurper-data`; the game image has no sqlite3):
+
+```bash
+deploy/pllx/compose.sh exec usurper-game cp /var/usurper/usurper_online.db /var/usurper/backup.db
+deploy/pllx/compose.sh cp usurper-game:/var/usurper/backup.db ./usurper-backup.db
+```
+
+`compose.sh down -v` deletes the world.

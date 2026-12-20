@@ -1,0 +1,47 @@
+# Parallax deploy overlay for upstream's docker-compose.yml.
+# Run it through ./deploy/pllx/compose.sh, which passes deploy/pllx/.env.
+# Relative paths resolve against the repo root (the first -f file's folder).
+#
+# Never publish on 0.0.0.0: Docker-published ports bypass ufw.
+
+services:
+  usurper-game:
+    ports: !override
+      - "${BIND_IP:?set BIND_IP in deploy/pllx/.env}:${MUD_PORT:-4100}:4000"
+    command: !override
+      - "--mud-server"
+      - "--mud-port"
+      - "4000"
+      - "--db"
+      - "/var/usurper/usurper_online.db"
+      - "--log-stdout"
+      - "--auto-provision"
+      - "--sim-interval"
+      - "30"
+      - "--admin"
+      - "${ADMIN_NAME:?set ADMIN_NAME in deploy/pllx/.env}"
+    volumes:
+      - ./mods/GameData:/opt/usurper/GameData:ro   # JSON mods, read at game startup
+    mem_limit: 1g
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  usurper-web:
+    env_file:
+      - deploy/pllx/secrets/usurper.env   # BALANCE_PASS (mode 0600, gitignored)
+    environment:
+      - SITE_URL=${SITE_URL:?set SITE_URL in deploy/pllx/.env}
+    mem_limit: 512m
+    logging: *logging
+
+  usurper-nginx:
+    ports: !override
+      - "127.0.0.1:${HTTP_PORT:-8090}:80"         # cloudflared
+      - "${BIND_IP}:${HTTP_PORT:-8090}:80"        # tailnet / private address
+    volumes:
+      - ./deploy/pllx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 128m
+    logging: *logging
