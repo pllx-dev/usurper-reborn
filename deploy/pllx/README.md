@@ -8,6 +8,11 @@ Runs upstream's three-container stack (game, web proxy, nginx) with these change
 - **Real client addresses.** [`nginx.conf`](nginx.conf) is upstream's plus
   `real_ip_header CF-Connecting-IP`, trusted only from the Docker bridge. Without it every
   player behind a Cloudflare Tunnel shares one address and the per-IP WebSocket cap (8).
+- **Browser play from our own domain.** Upstream's `/ws` accepted only `usurper-reborn.net`
+  and `localhost`; [`web/ws-origin.js`](../../web/ws-origin.js) also admits `SITE_URL` and
+  `WS_ALLOWED_ORIGINS`.
+- **Landing page** [`index.html`](index.html): upstream's Docker page minus the placeholder
+  SSH block (the stack has no SSH server).
 - **Mods.** `mods/GameData/` is mounted into the game container (see [`mods/`](../../mods/README.md)).
 - **Admin password** from `deploy/pllx/secrets/usurper.env` (`BALANCE_PASS=...`, mode 0600,
   gitignored). Unset, the admin dashboard stays locked.

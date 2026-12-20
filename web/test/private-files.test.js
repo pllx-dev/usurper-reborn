@@ -32,7 +32,7 @@ const regexOf = (line) => {
 const DENY = [
   /\/\.(?!well-known\/)/,
   /\.bak$/,
-  /^\/(?:package(?:-lock)?\.json|ssh-proxy\.js|gmcp-split\.js|wiki-bot\.js|wiki-search\.js|dash-npcs\.js|dash-monster-names\.js|dash-observatory\.js)$/,
+  /^\/(?:package(?:-lock)?\.json|ssh-proxy\.js|gmcp-split\.js|ws-origin\.js|wiki-bot\.js|wiki-search\.js|dash-npcs\.js|dash-monster-names\.js|dash-observatory\.js)$/,
 ];
 const nginxRefuses = (uri) => DENY.some((r) => r.test(uri)) || uri.startsWith('/node_modules/');
 
@@ -51,7 +51,7 @@ test('the snippet is exactly four 404 rules: dot names but .well-known, .bak, th
   assert.deepEqual(RULES, [
     'location ~ /\\.(?!well-known/) { return 404; }',
     'location ~ \\.bak$ { return 404; }',
-    'location ~ ^/(?:package(?:-lock)?\\.json|ssh-proxy\\.js|gmcp-split\\.js|wiki-bot\\.js|wiki-search\\.js|dash-npcs\\.js|dash-monster-names\\.js|dash-observatory\\.js)$ { return 404; }',
+    'location ~ ^/(?:package(?:-lock)?\\.json|ssh-proxy\\.js|gmcp-split\\.js|ws-origin\\.js|wiki-bot\\.js|wiki-search\\.js|dash-npcs\\.js|dash-monster-names\\.js|dash-observatory\\.js)$ { return 404; }',
     'location ^~ /node_modules/ { return 404; }',
   ]);
 });

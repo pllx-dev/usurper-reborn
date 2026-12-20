@@ -33,7 +33,10 @@ services:
     env_file:
       - deploy/pllx/secrets/usurper.env   # BALANCE_PASS (mode 0600, gitignored)
     environment:
-      - SITE_URL=${SITE_URL:?set SITE_URL in deploy/pllx/.env}
+      - SITE_URL=${SITE_URL:?set SITE_URL in deploy/pllx/.env}   # also allowed as a /ws origin
+      - WS_ALLOWED_ORIGINS=${WS_ALLOWED_ORIGINS:-}               # extra /ws origins, comma-separated
+    volumes:
+      - ./deploy/pllx/index.html:/opt/usurper/web/index.html:ro
     mem_limit: 512m
     logging: *logging
 

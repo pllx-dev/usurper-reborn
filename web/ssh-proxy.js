@@ -426,39 +426,12 @@ const GOD_TITLES = [
   'Minor Deity', 'Deity', 'Major Deity', 'DemiGod', 'God'
 ];
 
-const ALLOWED_ORIGINS = [
-  'https://usurper-reborn.net',
-  'https://www.usurper-reborn.net',
-  'http://usurper-reborn.net',
-  'http://www.usurper-reborn.net',
-  'http://localhost',
-  'file://',            // Electron desktop client
-  'app://',             // Electron custom protocol
-];
-
-// Exact scheme+host origin match. Browsers send an absolute Origin; we parse it
-// and compare against the allowlist parsed the same way, so a suffix like
-// "https://usurper-reborn.net.evil.com" no longer satisfies the check. The
-// non-http schemes in the list (file://, app://) carry no host, so they are
-// matched on the scheme alone -- which is what Electron actually sends.
+// Parallax: the origin allowlist lives in ws-origin.js and also admits SITE_URL and
+// WS_ALLOWED_ORIGINS, so a self-hosted server can be played from its own domain.
+const wsOrigin = require('./ws-origin');
+const ALLOWED_ORIGINS = wsOrigin.buildAllowedOrigins(process.env);
 function isAllowedOrigin(origin) {
-  let parsed;
-  try { parsed = new URL(origin); } catch { return false; }
-  for (const allowed of ALLOWED_ORIGINS) {
-    if (allowed.endsWith('://')) {
-      if (parsed.protocol === allowed.slice(0, -2)) return true; // 'file://' -> 'file:'
-      continue;
-    }
-    let a;
-    try { a = new URL(allowed); } catch { continue; }
-    if (parsed.protocol === a.protocol && parsed.hostname === a.hostname) {
-      // Port must match when the allowlist pins one; localhost dev ports are
-      // listed without one and may use any port.
-      if (a.port && parsed.port !== a.port) continue;
-      return true;
-    }
-  }
-  return false;
+  return wsOrigin.isAllowedOrigin(origin, ALLOWED_ORIGINS);
 }
 
 // --- Database Setup ---
@@ -5716,7 +5689,7 @@ function startDiscordBridge() {
 // 2.0: the web folder also holds the server itself, so a private file gives null too: any name starting with a
 // dot (.env), a .bak copy, the package manifests, node_modules, and the server's own scripts, which no page loads.
 // scripts-server/nginx-private.conf refuses the same set when nginx serves the folder.
-const PRIVATE_FILES = new Set(['package.json', 'package-lock.json', 'ssh-proxy.js', 'gmcp-split.js', 'wiki-bot.js',
+const PRIVATE_FILES = new Set(['package.json', 'package-lock.json', 'ssh-proxy.js', 'gmcp-split.js', 'ws-origin.js', 'wiki-bot.js',
   'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js']);
 function isPrivateWebPath(base, f) {
   const parts = path.relative(base, f).split(path.sep);

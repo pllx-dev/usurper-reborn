@@ -20,3 +20,9 @@ Raw-TCP MUD access stays private. nginx trusts `CF-Connecting-IP` only from the 
 
 Upstream's workflows release builds and push to Steam on every push to `main`. Off until we
 write our own CI.
+
+## 2026-12-20 — Browser-play origin from configuration
+
+Upstream hard-codes the `/ws` origin allowlist to its own site, so browser play failed on ours
+with "Origin not allowed". The list moved to `web/ws-origin.js` and also admits `SITE_URL` and
+`WS_ALLOWED_ORIGINS`. Small and general: a candidate to offer upstream.
