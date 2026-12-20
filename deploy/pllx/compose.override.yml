@@ -37,6 +37,7 @@ services:
       - WS_ALLOWED_ORIGINS=${WS_ALLOWED_ORIGINS:-}               # extra /ws origins, comma-separated
     volumes:
       - ./deploy/pllx/index.html:/opt/usurper/web/index.html:ro
+      - ./deploy/pllx/preview.html:/opt/usurper/web/preview.html:ro
       - ./deploy/pllx/sqlite-backup.js:/opt/usurper/sqlite-backup.js:ro   # outside the served web/ folder
     labels:
       # Meridian vpsc-backup runs this before each snapshot and keeps stdout as the dump.
