@@ -38,7 +38,14 @@ git pull && deploy/pllx/compose.sh up -d --build        # ship code changes
 deploy/pllx/compose.sh restart usurper-game             # ship mods/GameData changes only
 ```
 
-Back up the world (SQLite in volume `usurper_usurper-data`; the game image has no sqlite3):
+**Automatic backup.** `usurper-web` carries the label `vpsc.backup.dump`; Meridian's nightly
+`vpsc-backup` runs [`sqlite-backup.js`](sqlite-backup.js) through it, which takes SQLite's online
+backup (consistent while the game writes, integrity-checked) and keeps it as
+`usurper-usurper-web-1.dump.gz` in the host's restic snapshot. Restore: gunzip it to
+`usurper_online.db`, stop the stack, copy it into the volume, delete any `-wal`/`-shm` beside it,
+start the stack.
+
+Manual copy (the game image has no sqlite3):
 
 ```bash
 deploy/pllx/compose.sh exec usurper-game cp /var/usurper/usurper_online.db /var/usurper/backup.db
