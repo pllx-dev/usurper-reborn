@@ -1,0 +1,2948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usurper Reborn - A Modern Remake of the 1993 BBS Classic</title>
+    <meta name="description" content="A text RPG remake of the 1993 BBS door game Usurper. 60+ NPCs that live and die on their own, a 100-floor dungeon, seven gods to save or destroy, and five endings. Free and open source. Play in your browser, over SSH, or on a BBS.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231a0a2e'/%3E%3Ctext x='16' y='22' font-family='serif' font-weight='bold' font-size='16' fill='%23ffaa00' text-anchor='middle'%3EUR%3C/text%3E%3Cpolygon points='10,7 16,3 22,7' fill='%23ffaa00'/%3E%3Cpolygon points='12,7 16,4.5 20,7' fill='%231a0a2e'/%3E%3Crect x='11' y='6' width='2' height='3' fill='%23ffaa00'/%3E%3Crect x='15' y='5' width='2' height='4' fill='%23ffaa00'/%3E%3Crect x='19' y='6' width='2' height='3' fill='%23ffaa00'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-card-hover: #1a1a25;
+            --border: #2a2a3a;
+            --cyan: #00e5ff;
+            --cyan-dim: #0099aa;
+            --green: #00ff88;
+            --green-dim: #009955;
+            --gold: #ffaa00;
+            --red: #ff4444;
+            --purple: #aa66ff;
+            --text: #e0e0e0;
+            --text-dim: #888899;
+            --glow-cyan: 0 0 20px rgba(0, 229, 255, 0.3);
+            --glow-green: 0 0 20px rgba(0, 255, 136, 0.3);
+            --glow-gold: 0 0 20px rgba(255, 170, 0, 0.3);
+            --glow-purple: 0 0 20px rgba(170, 102, 255, 0.3);
+            --glow-red: 0 0 20px rgba(255, 68, 68, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Scanline overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.03) 2px,
+                rgba(0, 0, 0, 0.03) 4px
+            );
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            color: var(--cyan);
+            text-decoration: none;
+            text-shadow: var(--glow-cyan);
+        }
+
+        .nav-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover { color: var(--cyan); }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 80px 0 60px;
+        }
+
+        .hero-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 32px;
+            color: var(--cyan);
+            text-shadow: var(--glow-cyan);
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .hero-subtitle {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            color: var(--gold);
+            margin-bottom: 24px;
+            letter-spacing: 2px;
+        }
+
+        .hero-desc {
+            font-size: 18px;
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--cyan);
+            color: var(--bg-dark);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .btn-primary:hover {
+            background: #33eeff;
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--cyan-dim);
+            color: var(--cyan);
+        }
+
+        .btn-sponsor {
+            background: transparent;
+            color: #ea4aaa;
+            border: 1px solid #ea4aaa;
+        }
+
+        .btn-sponsor:hover {
+            background: rgba(234, 74, 170, 0.1);
+            border-color: #ff6ec7;
+            color: #ff6ec7;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(234, 74, 170, 0.3);
+        }
+
+        /* Title banner */
+        .title-banner {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .title-banner .title-main {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 36px;
+            color: var(--cyan);
+            text-shadow: var(--glow-cyan), 0 0 40px rgba(0, 229, 255, 0.15);
+            letter-spacing: 4px;
+            margin-bottom: 8px;
+        }
+        .title-banner .title-sub {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 20px;
+            color: var(--gold);
+            text-shadow: var(--glow-gold), 0 0 30px rgba(255, 215, 0, 0.15);
+            letter-spacing: 6px;
+        }
+
+        /* Section styling */
+        section { padding: 60px 0; }
+        section + section { border-top: 1px solid var(--border); }
+
+        .section-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            color: var(--green);
+            text-align: center;
+            margin-bottom: 16px;
+            text-shadow: var(--glow-green);
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 15px;
+            margin-bottom: 40px;
+            max-width: 650px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Feature grid */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 16px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            transition: all 0.2s;
+        }
+
+        .feature-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--cyan-dim);
+        }
+
+
+        .feature-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--cyan);
+            margin-bottom: 8px;
+        }
+
+        .feature-card p {
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+
+        /* Story pages */
+        .story-page {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 32px;
+            margin-bottom: 16px;
+        }
+
+        .story-page h3 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            color: var(--gold);
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: var(--glow-gold);
+        }
+
+        .story-page p {
+            color: var(--text-dim);
+            font-size: 15px;
+            margin-bottom: 12px;
+            text-align: center;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .story-page p:last-child { margin-bottom: 0; }
+
+        /* God cards */
+        .god-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .god-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .god-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+
+        .god-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--purple);
+            transform: translateY(-2px);
+        }
+
+        .god-card .god-floor {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+
+        .god-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            color: var(--purple);
+            margin-bottom: 2px;
+        }
+
+        .god-card .god-title {
+            font-size: 12px;
+            color: var(--gold);
+            font-style: italic;
+            margin-bottom: 4px;
+        }
+
+        .god-card .god-domain {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--cyan-dim);
+            margin-bottom: 10px;
+        }
+
+        .god-card p {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        /* Class/Race grids */
+        .class-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .class-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.2s;
+        }
+
+        .class-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--cyan-dim);
+        }
+
+        .class-card h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--cyan);
+            margin-bottom: 6px;
+        }
+
+        .class-card .class-role {
+            font-size: 11px;
+            color: var(--gold);
+            margin-bottom: 8px;
+        }
+
+        .class-card p {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        .class-card .stat-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+
+        .stat-bar .bar {
+            flex: 1;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .stat-bar .bar-fill {
+            height: 100%;
+            border-radius: 2px;
+        }
+
+        .stat-bar .bar-fill.str { background: var(--red); }
+        .stat-bar .bar-fill.def { background: var(--cyan); }
+        .stat-bar .bar-fill.mag { background: var(--purple); }
+        .stat-bar .bar-fill.spd { background: var(--green); }
+
+        /* Companion cards */
+        .companion-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 16px;
+        }
+
+        .companion-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            transition: all 0.2s;
+        }
+
+        .companion-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--green-dim);
+        }
+
+        .companion-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--green);
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .companion-card .companion-title {
+            font-size: 12px;
+            color: var(--gold);
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+
+        .companion-card .companion-desc {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+
+        .companion-card .companion-backstory {
+            font-size: 13px;
+            color: var(--text-dim);
+            border-left: 2px solid var(--border);
+            padding-left: 12px;
+            margin-bottom: 10px;
+        }
+
+        .companion-card .companion-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .companion-card .companion-meta span { color: var(--cyan-dim); }
+
+        .companion-card .companion-quote {
+            font-style: italic;
+            color: var(--gold);
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* Manifesto / Philosophy section */
+        .manifesto-section {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .manifesto-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at center, rgba(170, 102, 255, 0.04) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .manifesto-lead {
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 48px;
+            font-size: 18px;
+            color: var(--text);
+            line-height: 1.8;
+            font-style: italic;
+        }
+
+        .manifesto-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .manifesto-block {
+            padding-left: 20px;
+            border-left: 2px solid var(--purple);
+        }
+
+        .manifesto-block h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--purple);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .manifesto-block p {
+            font-size: 15px;
+            color: var(--text-dim);
+            line-height: 1.7;
+        }
+
+        .manifesto-closing {
+            text-align: center;
+            margin-top: 48px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+        }
+
+        .manifesto-closing p {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text-dim);
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        .manifesto-closing .manifesto-play {
+            color: var(--text);
+            font-size: 14px;
+            margin-top: 16px;
+        }
+
+        /* Ending cards */
+        .ending-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .ending-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .ending-card:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+        }
+
+        .ending-card h3 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+
+        .ending-card p {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .ending-card .ending-hint {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            margin-top: 10px;
+            color: var(--text-dim);
+            font-style: italic;
+        }
+
+        /* History section */
+        .history-timeline {
+            position: relative;
+            padding-left: 24px;
+        }
+
+        .history-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .history-entry {
+            position: relative;
+            margin-bottom: 32px;
+            padding-left: 24px;
+        }
+
+        .history-entry::before {
+            content: '';
+            position: absolute;
+            left: -29px;
+            top: 8px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .history-entry h3 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            color: var(--gold);
+            margin-bottom: 8px;
+        }
+
+        .history-entry p {
+            font-size: 14px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+
+        /* Credits */
+        .credits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .credit-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .credit-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--gold);
+            margin-bottom: 4px;
+        }
+
+        .credit-card .credit-role {
+            font-size: 12px;
+            color: var(--cyan-dim);
+            margin-bottom: 10px;
+        }
+
+        .credit-card p {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        /* Connect section */
+        .connect-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 32px;
+        }
+
+        .btn-steam {
+            background: #1b2838;
+            color: #c7d5e0;
+            border: 1px solid #2a475e;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn-steam:hover {
+            background: #2a475e;
+            color: #fff;
+            border-color: #66c0f4;
+        }
+
+        .connect-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 28px;
+        }
+
+        .connect-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--gold);
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .connect-card p {
+            color: var(--text-dim);
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .ssh-command {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 12px 110px 12px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--green);
+            cursor: pointer;
+            position: relative;
+            transition: border-color 0.2s;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .ssh-command:hover { border-color: var(--green-dim); }
+
+        .ssh-command .copy-hint {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-dim);
+            font-size: 11px;
+        }
+
+        /* BBS List */
+        .bbs-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            margin-top: 24px;
+        }
+
+        .bbs-table th {
+            text-align: left;
+            padding: 10px 12px;
+            color: var(--cyan);
+            border-bottom: 2px solid var(--border);
+            font-size: 12px;
+        }
+
+        .bbs-table td {
+            padding: 10px 12px;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bbs-note {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+
+        .bbs-note a {
+            color: var(--cyan-dim);
+            text-decoration: none;
+        }
+
+        .bbs-note a:hover { color: var(--cyan); }
+
+        /* Terminal */
+        .terminal-section {
+            display: none;
+            padding: 0 0 40px;
+            border-top: none !important;
+        }
+
+        .terminal-section.active { display: block; }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #1a1a25;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .terminal-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-dots span {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red { background: var(--red); }
+        .dot-yellow { background: var(--gold); }
+        .dot-green { background: var(--green); }
+
+        .terminal-close {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0 4px;
+        }
+
+        .terminal-close:hover { color: var(--red); }
+
+        #terminal-container {
+            border: 1px solid var(--border);
+            border-radius: 0 0 8px 8px;
+            overflow: hidden;
+            height: 500px;
+        }
+
+        .terminal-status {
+            text-align: center;
+            padding: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .terminal-status.connected { color: var(--green); }
+        .terminal-status.error { color: var(--red); }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 32px 0;
+            text-align: center;
+        }
+
+        footer p {
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        footer a {
+            color: var(--cyan-dim);
+            text-decoration: none;
+        }
+
+        footer a:hover { color: var(--cyan); }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        /* Live Stats Dashboard */
+        .stats-online-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: var(--glow-green);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        .online-dot.offline {
+            background: var(--text-dim);
+            box-shadow: none;
+            animation: none;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .online-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--green);
+        }
+
+        .online-count.none { color: var(--text-dim); }
+
+        .online-players-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            margin-bottom: 24px;
+        }
+
+        .online-players-table th {
+            text-align: left;
+            padding: 8px 12px;
+            color: var(--cyan);
+            border-bottom: 2px solid var(--border);
+            font-size: 11px;
+        }
+
+        .online-players-table td {
+            padding: 8px 12px;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .online-players-table .player-name { color: var(--green); }
+        .online-players-table .player-class { color: var(--gold); }
+        .online-players-table .player-via { color: var(--text-dim); font-size: 12px; }
+
+        .online-empty {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 14px;
+            padding: 16px;
+            font-style: italic;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 16px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--cyan-dim);
+        }
+
+        .stat-card .stat-value {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 18px;
+            color: var(--cyan);
+            text-shadow: var(--glow-cyan);
+            margin-bottom: 6px;
+        }
+
+        .stat-card .stat-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .highlights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .highlight-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+
+        .highlight-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--gold);
+        }
+
+        .highlight-card .highlight-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .highlight-card .highlight-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--gold);
+        }
+
+        .highlight-card .highlight-detail {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        /* Side-by-side feeds container */
+        .feeds-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        @media (max-width: 800px) {
+            .feeds-row { grid-template-columns: 1fr; }
+        }
+
+        /* Feed panels */
+        .feed-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .feed-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .feed-header h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .feed-panel.npc .feed-header h3 { color: var(--gold); }
+        .feed-panel.player .feed-header h3 { color: var(--cyan); }
+
+        .feed-subtitle {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-style: italic;
+            margin-bottom: 14px;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--red);
+            letter-spacing: 1px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .live-badge.connected { opacity: 1; }
+        .live-badge .live-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--red);
+            border-radius: 50%;
+            animation: livePulse 2s ease-in-out infinite;
+        }
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,68,68,0.6); }
+            50% { opacity: 0.6; box-shadow: 0 0 8px 3px rgba(255,68,68,0.3); }
+        }
+
+        .feed-scroll {
+            max-height: 380px;
+            overflow-y: auto;
+            overflow-anchor: none;
+        }
+
+        /* Prevent live-updating stats/feeds from causing page scroll jumps */
+        #stats-content, #stats-upper, #stats-feeds {
+            overflow-anchor: none;
+        }
+        .feed-scroll::-webkit-scrollbar { width: 4px; }
+        .feed-scroll::-webkit-scrollbar-track { background: transparent; }
+        .feed-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .feed-item {
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(42,42,58,0.5);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .feed-item:last-child { border-bottom: none; }
+
+        .feed-item .feed-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-right: 8px;
+        }
+
+        .feed-item .feed-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        .feed-item.is-new {
+            animation: feedSlideIn 0.4s ease-out;
+        }
+        @keyframes feedSlideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .feed-item.is-flash {
+            background: rgba(255,170,0,0.06);
+            transition: background 2s ease-out;
+        }
+
+        .feed-empty {
+            color: var(--text-dim);
+            font-style: italic;
+            font-size: 12px;
+            padding: 20px 0;
+            text-align: center;
+        }
+
+        .leaderboard-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .leaderboard-section h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--gold);
+            margin-bottom: 12px;
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+
+        .leaderboard-table th {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-dim);
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .leaderboard-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .leaderboard-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+        .leaderboard-table .rank-col { width: 50px; color: var(--text-dim); }
+        .leaderboard-table .rank-1 { color: var(--gold); font-weight: bold; }
+        .leaderboard-table .rank-2 { color: #ccc; font-weight: bold; }
+        .leaderboard-table .rank-3 { color: #cd7f32; font-weight: bold; }
+        .leaderboard-table .lb-name { color: var(--green); }
+        .leaderboard-table .lb-name.is-online { color: var(--bright-green, #5f5); }
+        .leaderboard-table .lb-class { color: var(--gold); }
+        .leaderboard-table .lb-xp { color: var(--text-dim); text-align: right; }
+        .leaderboard-table .lb-level { text-align: center; }
+        .leaderboard-table .online-indicator { color: #0f0; font-size: 8px; margin-right: 4px; }
+
+        .leaderboard-empty {
+            color: var(--text-dim);
+            font-style: italic;
+            font-size: 13px;
+            padding: 12px 0;
+        }
+
+        .leaderboard-section.pvp { margin-top: 16px; }
+        .leaderboard-section.pvp h3 { color: var(--red); }
+        .leaderboard-table .lb-wins { color: var(--green); text-align: center; }
+        .leaderboard-table .lb-losses { color: var(--red); text-align: center; }
+        .leaderboard-table .lb-gold { color: var(--gold); text-align: right; }
+
+        .leaderboard-section.immortals { margin-top: 0; margin-bottom: 16px; }
+        .leaderboard-section.immortals h3 { color: #ffd700; }
+        .leaderboard-table .lb-divine { color: #ffd700; }
+        .leaderboard-table .lb-title { color: #ccc; }
+        .leaderboard-table .lb-alignment { color: #aaa; text-align: center; }
+        .leaderboard-table .lb-believers { color: var(--green); text-align: center; }
+        .leaderboard-table .lb-status { text-align: center; }
+        .leaderboard-table .lb-status.online { color: #0f0; }
+        .leaderboard-table .lb-status.offline { color: #666; }
+        .online-players-table .immortal-name { color: #ffd700; }
+        .online-players-table .immortal-class { color: #ffd700; }
+
+        .stats-refresh {
+            text-align: center;
+            margin-top: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+
+        .stats-error {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 14px;
+            padding: 40px 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title { font-size: 20px; }
+            .hero-subtitle { font-size: 10px; }
+            .title-banner .title-main { font-size: 20px; letter-spacing: 2px; }
+            .title-banner .title-sub { font-size: 12px; letter-spacing: 3px; }
+            .connect-methods { grid-template-columns: 1fr; }
+            .companion-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .highlights-grid { grid-template-columns: 1fr; }
+            header .container { flex-direction: column; gap: 12px; }
+            .nav-links { display: flex; flex-wrap: wrap; justify-content: center; }
+            .nav-links a { margin: 4px 8px; }
+            .sponsors-grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+        }
+
+        /* Sponsors section */
+        .sponsors-section { background: var(--bg-dark); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .sponsors-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 24px;
+        }
+        .sponsor-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+            padding: 12px;
+            border-radius: 8px;
+        }
+        .sponsor-card:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+        }
+        .sponsor-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid #ea4aaa;
+            box-shadow: 0 0 12px rgba(234, 74, 170, 0.3);
+        }
+        .sponsor-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #ea4aaa;
+            text-align: center;
+        }
+        .sponsor-tier {
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+        .sponsor-cta {
+            text-align: center;
+            margin-top: 32px;
+        }
+        .sponsor-cta a {
+            color: #ea4aaa;
+            text-decoration: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            border: 1px solid rgba(234, 74, 170, 0.3);
+            padding: 8px 24px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .sponsor-cta a:hover {
+            background: rgba(234, 74, 170, 0.1);
+            border-color: #ea4aaa;
+            box-shadow: 0 0 20px rgba(234, 74, 170, 0.2);
+        }
+        .sponsors-empty {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 14px;
+            padding: 16px;
+        }
+
+        /* Language picker */
+        .lang-picker {
+            position: relative;
+            display: inline-block;
+        }
+        .lang-picker select {
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            outline: none;
+        }
+        .lang-picker select:hover {
+            border-color: var(--cyan-dim);
+        }
+        .lang-picker select option {
+            background: var(--bg-dark);
+            color: var(--text);
+        }
+
+        /* v1.0 redesign additions */
+        .hero-live {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text-dim);
+            margin: 18px auto 6px;
+            max-width: 720px;
+            line-height: 1.9;
+        }
+        .hero-live b { color: var(--green); font-weight: 700; }
+        .hero-live .hl-news-line { display: block; color: var(--text-dim); font-size: 12px; }
+        .hero-live #hl-news-text { color: var(--cyan); }
+        .live-dot-inline {
+            display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+            background: var(--green); margin-right: 8px; vertical-align: middle;
+            box-shadow: 0 0 6px var(--green);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .hero-cta-note {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px; color: var(--text-dim);
+            margin-top: 10px; text-align: center;
+        }
+        .hero-alt-links {
+            margin-top: 16px; text-align: center; font-size: 13px;
+        }
+        .hero-alt-links a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
+        .hero-alt-links a:hover { color: var(--cyan); }
+        .hero-alt-links .alt-sep { color: var(--border); margin: 0 10px; }
+        .hero-nostalgia {
+            margin: 26px auto 0; max-width: 640px; text-align: center;
+            font-size: 13px; font-style: italic; color: var(--text-dim);
+        }
+        .feature-footer {
+            margin-top: 28px; text-align: center; color: var(--text-dim);
+            font-size: 14px; max-width: 780px; margin-left: auto; margin-right: auto;
+        }
+        .class-roster {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 8px 24px; max-width: 860px; margin: 0 auto;
+            font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text);
+        }
+        .class-roster div { padding: 6px 10px; border-left: 2px solid var(--border); }
+        .class-roster div:hover { border-left-color: var(--cyan); color: var(--cyan); }
+        .class-note {
+            margin-top: 22px; text-align: center; color: var(--text-dim);
+            font-size: 13px; max-width: 720px; margin-left: auto; margin-right: auto;
+        }
+        .class-note.prestige { color: var(--purple); }
+        .endings-teaser { max-width: 760px; margin: 0 auto; }
+        .endings-close {
+            margin-top: 16px; color: var(--purple);
+            font-family: 'JetBrains Mono', monospace; font-size: 13px;
+        }
+        .roadmap-now h3 { color: var(--green); }
+        .roadmap-group {
+            font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 2px;
+            text-transform: uppercase; color: var(--cyan); margin: 8px 0 20px;
+        }
+        .roadmap-group-shipped { color: var(--text-dim); margin-top: 16px; }
+        .history-entry p.roadmap-when { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+        .free-steam-note { font-size: 13px; color: var(--text-dim); max-width: 720px; margin: 12px auto 0; }
+        .finale-section {
+            text-align: center; padding: 100px 0;
+            background: radial-gradient(ellipse at center, rgba(139,92,246,0.08), transparent 70%);
+        }
+        .finale-line1 {
+            font-size: 22px; color: var(--text); max-width: 700px;
+            margin: 0 auto; line-height: 1.6;
+        }
+        .finale-line2 {
+            font-size: 16px; color: var(--text-dim); margin-top: 14px;
+        }
+    </style>
+    <!-- studio: remove at promotion -->
+    <script src="/studio/deck.js"></script>
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <a href="#" class="logo">USURPER REBORN</a>
+        <nav class="nav-links">
+            <a href="#live-stats" data-i18n="nav.live">Live</a>
+            <a href="#story" data-i18n="nav.story">Story</a>
+            <a href="#roadmap" data-i18n="nav.roadmap">Roadmap</a>
+            <a href="#connect" data-i18n="nav.play">Play</a>
+            <a href="/wiki/" data-i18n="nav.wiki">Wiki</a>
+            <a href="https://discord.gg/EZhwgDT6Ta" target="_blank" style="color:#5865F2;" data-i18n="nav.discord">Discord</a>
+            <a href="https://github.com/binary-knight/usurper-reborn" target="_blank" data-i18n="nav.github">GitHub</a>
+            <a href="https://github.com/sponsors/binary-knight" target="_blank" style="color:#ea4aaa;" data-i18n-html="nav.sponsor">&#9829; Sponsor</a>
+            <div class="lang-picker">
+                <select id="lang-select" onchange="switchLanguage(this.value)">
+                    <option value="en">English</option>
+                </select>
+            </div>
+        </nav>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="container">
+        <div class="title-banner">
+            <div class="title-main">USURPER</div>
+            <div class="title-sub">REBORN</div>
+        </div>
+        <p class="hero-subtitle" data-i18n="hero.subtitle">A living world. A hundred floors down. One question at the bottom.</p>
+        <p class="hero-desc" data-i18n="r1.hero_desc">The town of Dorashire goes on without you: its people marry, raise children, grow old, and remember what you did to them. Death here is permanent, and a hundred floors below the streets, seven broken gods are waiting.</p>
+        <div class="hero-live" id="hero-live">
+            <span id="hl-online" hidden><span class="live-dot-inline"></span><b id="hl-online-n">--</b>&nbsp;<span data-i18n="r1.live_online">adventurers in the world right now</span></span>
+            <span id="hl-world" hidden><span class="live-dot-inline"></span><span data-i18n="r1.live_world">The world is alive:</span> <b id="hl-marr">--</b> <span data-i18n="r1.live_marr">marriages</span>, <b id="hl-kids">--</b> <span data-i18n="r1.live_kids">children born</span>, <b id="hl-kills">--</b> <span data-i18n="r1.live_kills">monsters slain</span></span>
+            <span id="hl-news" hidden class="hl-news-line"><span data-i18n="r1.live_latest">Just now:</span> <span id="hl-news-text"></span></span>
+            <a class="live-more" href="#live-stats" hidden data-i18n="r2.live_more">Open the full live board</a>
+        </div>
+        <div class="hero-buttons">
+            <a class="btn btn-primary btn-hero-steam" href="https://store.steampowered.com/app/4336570/" target="_blank" rel="noopener" data-i18n="connect.steam_btn">Get on Steam</a>
+            <button class="btn btn-secondary" id="play-btn" onclick="openTerminal()" data-i18n="r1.cta_play">▶ Play Now (Free, In Your Browser)</button>
+        </div>
+        <p class="hero-cta-note" data-i18n="r1.cta_note">No download. No signup. Two minutes from now you will be fighting for your life.</p>
+        <p class="hero-alt-links">
+            <a href="https://github.com/binary-knight/usurper-reborn/releases/latest" target="_blank" data-i18n="r1.alt_download">Download for Windows / Linux / macOS</a>
+            <span class="alt-sep">&middot;</span>
+            <a href="#connect" data-i18n="r1.alt_ssh">Play over SSH or telnet</a>
+        </p>
+        <p class="hero-nostalgia" data-i18n="r1.hero_nostalgia">If you remember the shriek of a 14.4k modem handshake: welcome home. If you don't: this is the kind of world we fought over before MMOs existed, and it has lost none of its teeth.</p>
+        <!-- studio: structure s3 hero portrait -->
+        <figure class="hero-portrait print" hidden>
+            <img src="img/class-warrior.webp" width="192" height="192" alt="" decoding="async">
+            <figcaption data-i18n="r1.cl_warrior">Warrior: steel and stubbornness</figcaption>
+        </figure>
+    </div>
+</section>
+
+<!-- Terminal (hidden by default) -->
+<section class="terminal-section" id="terminal-section">
+    <div class="container">
+        <div class="terminal-header">
+            <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+            </div>
+            <span class="terminal-title">usurper-reborn.net</span>
+            <button class="terminal-close" onclick="closeTerminal()" title="Close terminal">&times;</button>
+        </div>
+        <div id="terminal-container"></div>
+        <div class="terminal-status" id="terminal-status" data-i18n="terminal.status.default">Click "Play Now" to connect...</div>
+    </div>
+</section>
+
+<!-- Live Stats -->
+<section id="live-stats">
+    <div class="container">
+        <h2 class="section-title" data-i18n="r1.stats_title">THE WORLD, RIGHT NOW</h2>
+        <p class="section-subtitle" data-i18n="r1.stats_sub">What follows is not a screenshot. It is a live window into a running world. Every name below belongs to someone the simulation is living for at this very moment, with or without an audience.</p>
+
+        <div id="stats-content">
+            <div class="stats-error" id="stats-loading" data-i18n="stats.loading">Loading world data...</div>
+        </div>
+    </div>
+</section>
+
+<!-- Philosophy / Manifesto -->
+<section id="philosophy" class="manifesto-section">
+    <div class="container">
+        <h2 class="section-title" style="color:var(--purple);text-shadow:var(--glow-purple)" data-i18n="philosophy.title">WHY I MADE THIS</h2>
+        <p class="section-subtitle" data-i18n="philosophy.subtitle">The short version.</p>
+
+        <p class="manifesto-lead" data-i18n-html="philosophy.lead">
+            I grew up dialing into BBSes on a 14.4k modem. Most people remember LORD. I remember Usurper. It was deeper, weirder, harder. Jakob Dangarden wrote it in Turbo Pascal in 1993 and open-sourced it under the GPL in 2004. I found the source code years later and couldn't stop thinking about what it could be with modern tools. That turned into this project.
+        </p>
+
+        <div class="manifesto-grid">
+            <div class="manifesto-block">
+                <h3 data-i18n="philosophy.world_title">The World Keeps Going</h3>
+                <p data-i18n-html="philosophy.world_desc">This was the thing I most wanted to get right. The NPCs aren't just standing around waiting for you to show up. They've got birthdays, personalities, opinions. They get married on their own, have kids, those kids grow up and become new NPCs. People die of old age. If you don't log in for a while, the town will look different when you come back: people you knew might be gone, and there'll be new faces you've never seen. It's a bit like checking in on a fish tank, except the fish have drama.</p>
+            </div>
+
+            <div class="manifesto-block">
+                <h3 data-i18n="philosophy.ngplus_title">NG+ That Isn't Just Harder Numbers</h3>
+                <p data-i18n-html="philosophy.ngplus_desc">When you beat the game, it loops. But the NPCs start to remember. First cycle it's subtle: "Have we met before?" By cycle three they're asking uncomfortable questions about why everything feels like it already happened. The five endings aren't ranked by difficulty. They're five different takes on the same problem, and honestly I don't think any of them are "the right one."</p>
+            </div>
+
+            <div class="manifesto-block">
+                <h3 data-i18n="philosophy.gods_title">The Gods Talk To You</h3>
+                <p data-i18n-html="philosophy.gods_desc">There are seven bosses sealed in the dungeon, but they're not really bosses. They're gods who used to mean something and got corrupted. Before you fight each one, they'll talk to you, and your dialogue choices actually change the combat: different stat modifiers, different abilities. The guy at the very bottom of floor 100 doesn't even want to fight. He's just tired and he has a question for you. What you tell him determines how the game ends.</p>
+            </div>
+
+            <div class="manifesto-block">
+                <h3 data-i18n="philosophy.text_title">Why Text</h3>
+                <p data-i18n-html="philosophy.text_desc">The original was a text game and this is a text game. I get asked about this a lot. Partly it's staying true to the source material, but honestly, some of the stuff in this game hits harder as words on a screen at 2am than it would as a cutscene. There's also a shared online server where other players' choices affect the same world, and you can play from literally anything with a terminal: browser, SSH client, telnet, even an actual BBS.</p>
+            </div>
+        </div>
+
+        <div class="manifesto-closing">
+            <p data-i18n-html="philosophy.closing">Free. No ads, no microtransactions, no loot boxes.<br>
+            GPL v2 licensed. Source code is on GitHub if you want to look at it or fork it.</p>
+            <p class="manifesto-play" data-i18n="philosophy.closing_play">Server's up 24/7. Drop in whenever.</p>
+            <p class="free-steam-note" data-i18n="r1.free_steam">The game is free and open source: play it in the browser, over SSH or telnet, or from the GitHub release builds. The Steam version is the same game with a terminal and fonts bundled, and buying it is an optional way to support development.</p>
+        </div>
+    </div>
+</section>
+
+<!-- What makes it different: consequences, not features -->
+<section id="features">
+    <div class="container">
+        <h2 class="section-title" data-i18n="r1.world_title">A WORLD THAT REMEMBERS YOU</h2>
+        <p class="section-subtitle" data-i18n="r1.world_sub">Most games build a world that waits for the player. This one does not. Six truths that hold here and almost nowhere else:</p>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h3 data-i18n="r1.w1t">Everyone you meet is living a life</h3>
+                <p data-i18n="r1.w1d">Every citizen carries a personality, goals, memories, and a mind of their own. They shop, train, fall in love, pick fights, and mount their own expeditions into the dungeon, whether or not anyone is logged in to witness it.</p>
+            </div>
+            <div class="feature-card">
+                <h3 data-i18n="r1.w2t">Grudges outlive you</h3>
+                <p data-i18n="r1.w2d">Kill a man in a dark alley and the matter does not end there. His daughter will grow up knowing your name, and she will not forget it. Some remember across your lifetimes; in New Game+, they begin remembering things they should not be able to.</p>
+            </div>
+            <div class="feature-card">
+                <h3 data-i18n="r1.w3t">Families, not spawn points</h3>
+                <p data-i18n="r1.w3d">The townsfolk marry, raise children, grow old, and die of it; their children inherit the shop. So can yours: court someone, raise heirs, and when you finally fall, your estate passes to your eldest, who remembers exactly how you raised them.</p>
+            </div>
+            <div class="feature-card">
+                <h3 data-i18n="r1.w4t">Death is real</h3>
+                <p data-i18n="r1.w4d">Online, you carry a small number of lives. Lose the last of them and your character is erased: mourned in the town news, the name carved forever into the Temple's Hall of the Fallen, the heirloom passed to whoever comes after. Consequence is the entire point. A game without stakes teaches nothing.</p>
+            </div>
+            <div class="feature-card">
+                <h3 data-i18n="r1.w5t">The gods want to talk first</h3>
+                <p data-i18n="r1.w5d">Seven bosses guard the descent, and every one of them has something to say before the fighting starts. What you answer changes the battle itself. And the thing waiting at the bottom of floor 100 does not want to fight at all. It has one question, and your answer is the ending.</p>
+            </div>
+            <div class="feature-card">
+                <h3 data-i18n="r1.w6t">The world writes its own history</h3>
+                <p data-i18n="r1.w6d">Marriages, murders, births, coups, plagues: a running chronicle of events, most of which no player caused. Scroll up to the live window. It is being written right now, mid-sentence.</p>
+            </div>
+        </div>
+        <p class="feature-footer" data-i18n="r1.world_footer">Beneath all of that stands everything the 1993 original had: 12 classes, 10 races, 75 spells, throne politics, factions, PvP, a shared economy, and a 100-floor dungeon that stops being polite around floor 50.</p>
+    </div>
+</section>
+
+<!-- Story -->
+<section id="story">
+    <div class="container">
+        <h2 class="section-title" data-i18n="story.title">THE STORY</h2>
+        <p class="section-subtitle" data-i18n="story.subtitle">The setup. No spoilers past what you learn in the first hour.</p>
+
+        <div class="story-page">
+            <h3 data-i18n="story.golden_title">~ The Golden Age ~</h3>
+            <p data-i18n-html="story.golden_desc">There used to be seven gods watching over the world. The god of war taught honor in battle. The goddess of love blessed unions. The god of light kept truth alive. Things were good, or at least the legends say they were. Nobody alive remembers it firsthand.</p>
+        </div>
+
+        <div class="story-page">
+            <h3 data-i18n="story.sundering_title">~ The Sundering ~</h3>
+            <p data-i18n-html="story.sundering_desc">Then something went catastrophically wrong. Nobody agrees on what exactly happened: maybe mortals got too proud, maybe one of the gods betrayed the others. The result was the same either way: all seven gods were corrupted and imprisoned underground. The war god lost his mind. The love goddess started fading. The god of truth went quiet. One by one, they all broke.</p>
+        </div>
+
+        <div class="story-page">
+            <h3 data-i18n="story.avarice_title">~ The Age of Avarice ~</h3>
+            <p data-i18n-html="story.avarice_desc">Centuries later, the old gods are just stories people tell to scare kids. The dungeon where they're sealed (the Halls of Avarice) became a place where adventurers go to get rich or die trying. Most of them are just there for gold and glory. But some of them, if they go deep enough, start hearing things. Voices in the dark, from something very old, calling them further down.</p>
+        </div>
+
+        <div class="story-page">
+            <h3 data-i18n="story.you_title">~ You ~</h3>
+            <p data-i18n-html="story.you_desc">You show up with nothing. Pick a race, pick a class, figure the rest out as you go. Fight monsters in the dungeon, make friends or enemies in town, get involved in local politics, maybe fall in love. If you get strong enough you can challenge the king for his throne. If you go deep enough you'll find out what's actually down there. The gods at the bottom will talk to you before the fight, and what you say matters. The whole ending changes depending on those conversations.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Old Gods -->
+<section id="gods">
+    <div class="container">
+        <h2 class="section-title" style="color:var(--purple);text-shadow:var(--glow-purple)" data-i18n="gods.title">THE SEVEN OLD GODS</h2>
+        <p class="section-subtitle" data-i18n="gods.subtitle">Seven gods sealed in the dungeon. Each one used to stand for something. Now they're broken. You decide what happens to them.</p>
+
+        <div class="god-grid">
+            <div class="god-card" style="border-top:3px solid var(--red)">
+                <div class="god-floor" data-i18n="gods.maelketh_floor">Floor 25</div>
+                <h3 data-i18n="gods.maelketh_name">Maelketh</h3>
+                <div class="god-title" data-i18n="gods.maelketh_title">The Broken Blade</div>
+                <div class="god-domain" data-i18n-html="gods.maelketh_domain">War &amp; Conquest</div>
+                <p data-i18n="gods.maelketh_desc">First one you'll run into. Used to represent honorable combat. His mind's gone now, he just fights on loop. Doesn't even know why anymore. Depending on what you say to him beforehand, the fight plays out very differently.</p>
+            </div>
+
+            <div class="god-card" style="border-top:3px solid #ff66aa">
+                <div class="god-floor" data-i18n="gods.veloura_floor">Floor 40</div>
+                <h3 data-i18n="gods.veloura_name">Veloura</h3>
+                <div class="god-title" data-i18n="gods.veloura_title">The Withered Heart</div>
+                <div class="god-domain" data-i18n-html="gods.veloura_domain">Love &amp; Passion</div>
+                <p data-i18n="gods.veloura_desc">She's fading. Not angry about it, just... going away. You can save her if you prove something to her, but I won't spoil what.</p>
+            </div>
+
+            <div class="god-card" style="border-top:3px solid var(--gold)">
+                <div class="god-floor" data-i18n="gods.thorgrim_floor">Floor 55</div>
+                <h3 data-i18n="gods.thorgrim_name">Thorgrim</h3>
+                <div class="god-title" data-i18n="gods.thorgrim_title">The Hollow Judge</div>
+                <div class="god-domain" data-i18n-html="gods.thorgrim_domain">Law &amp; Order</div>
+                <p data-i18n="gods.thorgrim_desc">God of justice turned tyrant. His arguments are technically correct and completely deranged at the same time. You can try to reason with him if you want. Good luck.</p>
+            </div>
+
+            <div class="god-card" style="border-top:3px solid var(--purple)">
+                <div class="god-floor" data-i18n="gods.noctura_floor">Floor 70</div>
+                <h3 data-i18n="gods.noctura_name">Noctura</h3>
+                <div class="god-title" data-i18n="gods.noctura_title">The Shadow Weaver</div>
+                <div class="god-domain" data-i18n-html="gods.noctura_domain">Shadow &amp; Secrets</div>
+                <p data-i18n="gods.noctura_desc">You've actually been running into her the whole game in various disguises. She orchestrated most of what happened to you. Won't say more than that.</p>
+            </div>
+
+            <div class="god-card" style="border-top:3px solid #ffee44">
+                <div class="god-floor" data-i18n="gods.aurelion_floor">Floor 85</div>
+                <h3 data-i18n="gods.aurelion_name">Aurelion</h3>
+                <div class="god-title" data-i18n="gods.aurelion_title">The Fading Light</div>
+                <div class="god-domain" data-i18n-html="gods.aurelion_domain">Light &amp; Truth</div>
+                <p data-i18n="gods.aurelion_desc">Used to be the god of truth. He gets weaker every time someone lies in the realm above. By the time you reach him he can barely talk.</p>
+            </div>
+
+            <div class="god-card" style="border-top:3px solid #886644">
+                <div class="god-floor" data-i18n="gods.terravok_floor">Floor 95</div>
+                <h3 data-i18n="gods.terravok_name">Terravok</h3>
+                <div class="god-title" data-i18n="gods.terravok_title">The Sleeping Mountain</div>
+                <div class="god-domain" data-i18n-html="gods.terravok_domain">Earth &amp; Endurance</div>
+                <p data-i18n="gods.terravok_desc">He's been asleep. For a very long time. The oldest of all seven. Waking him up is an option, but "should you" is the actual question.</p>
+            </div>
+
+            <div class="god-card" style="border-top:3px solid var(--cyan)">
+                <div class="god-floor" data-i18n="gods.manwe_floor">Floor 100</div>
+                <h3 data-i18n="gods.manwe_name">Manwe</h3>
+                <div class="god-title" data-i18n="gods.manwe_title">The Weary Creator</div>
+                <div class="god-domain" data-i18n-html="gods.manwe_domain">Creation &amp; Balance</div>
+                <p data-i18n="gods.manwe_desc">He made everything. He's at the bottom of the whole dungeon and he doesn't want to fight. He's just tired of existing and he has one question for you. Your answer is the ending of the game. This is the encounter I spent the most time writing.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Classes -->
+<section id="classes">
+    <div class="container">
+        <h2 class="section-title" data-i18n="r1.classes_title">CHOOSE YOUR SHAPE</h2>
+        <p class="section-subtitle" data-i18n="r1.classes_sub">12 classes, 10 races, and 5 prestige classes reserved for those who have seen an ending. There is no meta and there are no wrong answers: a Troll Shaman and a Gnome Assassin are both honorable careers here.</p>
+        <div class="class-roster">
+            <div data-i18n="r1.cl_warrior">Warrior: steel and stubbornness</div>
+            <div data-i18n="r1.cl_paladin">Paladin: the shield that prays</div>
+            <div data-i18n="r1.cl_barbarian">Barbarian: anger as a strategy</div>
+            <div data-i18n="r1.cl_ranger">Ranger: death from a distance</div>
+            <div data-i18n="r1.cl_assassin">Assassin: one knife, no witnesses</div>
+            <div data-i18n="r1.cl_magician">Magician: glass cannon, real cannon</div>
+            <div data-i18n="r1.cl_cleric">Cleric: keeps everyone breathing</div>
+            <div data-i18n="r1.cl_sage">Sage: knows too much</div>
+            <div data-i18n="r1.cl_bard">Bard: fights with a song</div>
+            <div data-i18n="r1.cl_jester">Jester: chaos, grinning</div>
+            <div data-i18n="r1.cl_alchemist">Alchemist: science, loosely</div>
+            <div data-i18n="r1.cl_shaman">Mystic Shaman: storms and totems</div>
+        </div>
+        <p class="class-note" data-i18n="r1.classes_races">Races: Human, Elf, Half-Elf, Dwarf, Troll, Orc, Gnome, Gnoll, Hobbit, Mutant. Yes, Mutant. Trolls regenerate. Gnolls bite.</p>
+        <p class="class-note prestige" data-i18n="r1.classes_prestige">See an ending and five prestige classes open on your next life: Tidesworn, Wavecaller, Cyclebreaker, Abysswarden, Voidreaver. Each one is shaped by the ending you chose.</p>
+        <!-- studio: structures s1 and s3 class gallery -->
+        <div class="class-gallery" hidden>
+            <figure class="print">
+                <img src="img/class-warrior.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_warrior">Warrior: steel and stubbornness</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-paladin.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_paladin">Paladin: the shield that prays</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-barbarian.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_barbarian">Barbarian: anger as a strategy</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-ranger.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_ranger">Ranger: death from a distance</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-assassin.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_assassin">Assassin: one knife, no witnesses</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-magician.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_magician">Magician: glass cannon, real cannon</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-cleric.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_cleric">Cleric: keeps everyone breathing</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-sage.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_sage">Sage: knows too much</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-bard.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_bard">Bard: fights with a song</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-jester.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_jester">Jester: chaos, grinning</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-alchemist.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_alchemist">Alchemist: science, loosely</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/class-shaman.webp" width="192" height="192" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r1.cl_shaman">Mystic Shaman: storms and totems</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- Companions -->
+<section id="companions">
+    <div class="container">
+        <h2 class="section-title" style="color:var(--gold);text-shadow:var(--glow-gold)" data-i18n="companions.title">COMPANIONS</h2>
+        <p class="section-subtitle" data-i18n="companions.subtitle">Five recruitable NPCs with their own quest lines. They fight with you in the dungeon and they can permanently die, which matters more than you'd think.</p>
+
+        <div class="companion-grid">
+            <div class="companion-card">
+                <h3 data-i18n="companions.lyris_name">Lyris</h3>
+                <div class="companion-title" data-i18n="companions.lyris_title">The Wandering Star</div>
+                <div class="companion-desc" data-i18n="companions.lyris_desc">She knows things she shouldn't know. Talks in riddles sometimes, which is annoying until you realize she's usually right. There's a reason she doesn't age.</div>
+                <div class="companion-backstory" data-i18n="companions.lyris_backstory">Was a priestess of Aurelion before the gods got corrupted. She's been wandering since, looking for a way to fix things. She's the only companion you can romance and there's a reason for that, but it's a spoiler.</div>
+                <div class="companion-meta">
+                    <span data-i18n="companions.lyris_role">Hybrid (Magic/Healer)</span>
+                    <span data-i18n="companions.lyris_recruit">Recruits: Level 15</span>
+                    <span data-i18n="companions.lyris_romance">Romance: Available</span>
+                </div>
+                <div class="companion-quote" data-i18n="companions.lyris_quote">"There is something... familiar about you."</div>
+            </div>
+
+            <div class="companion-card">
+                <h3 data-i18n="companions.aldric_name">Aldric</h3>
+                <div class="companion-title" data-i18n="companions.aldric_title">The Unbroken Shield</div>
+                <div class="companion-desc" data-i18n="companions.aldric_desc">Old soldier. Covered in scars. Doesn't talk about what happened to his unit but he's clearly carrying it. Earliest companion you can recruit (level 10) and probably the most reliable one in combat.</div>
+                <div class="companion-backstory" data-i18n="companions.aldric_backstory">Used to be captain of the King's Guard. Everyone under his command died in a demonic incursion. He made it out. He'll protect you because that's all he knows how to do anymore.</div>
+                <div class="companion-meta">
+                    <span data-i18n="companions.aldric_role">Tank</span>
+                    <span data-i18n="companions.aldric_recruit">Recruits: Level 10</span>
+                    <span data-i18n="companions.aldric_quest">Quest: Ghosts of the Guard</span>
+                </div>
+                <div class="companion-quote" data-i18n="companions.aldric_quote">"I've failed people before. I won't fail you."</div>
+            </div>
+
+            <div class="companion-card">
+                <h3 data-i18n="companions.mira_name">Mira</h3>
+                <div class="companion-title" data-i18n="companions.mira_title">The Faded Light</div>
+                <div class="companion-desc" data-i18n="companions.mira_desc">Your healer. She's good at it. She doesn't believe in anything anymore but the muscle memory is still there. There's a quest line about whether she finds her faith again or not, and it goes to some dark places.</div>
+                <div class="companion-backstory" data-i18n="companions.mira_backstory">Healer at Veloura's temple her whole life. When the goddess got corrupted, the healers in the temple turned on each other. Mira escaped but she left everything she believed in behind.</div>
+                <div class="companion-meta">
+                    <span data-i18n="companions.mira_role">Healer</span>
+                    <span data-i18n="companions.mira_recruit">Recruits: Level 20</span>
+                    <span data-i18n="companions.mira_quest">Quest: The Meaning of Mercy</span>
+                </div>
+                <div class="companion-quote" data-i18n="companions.mira_quote">"I heal because I don't know what else to do. Is that enough?"</div>
+            </div>
+
+            <div class="companion-card">
+                <h3 data-i18n="companions.vex_name">Vex</h3>
+                <div class="companion-title" data-i18n="companions.vex_title">The Laughing Shadow</div>
+                <div class="companion-desc" data-i18n="companions.vex_desc">Thief. Funny guy. Makes jokes about everything including dying. You eventually find out why he's like that and it's not a funny reason. Last companion you unlock (level 25) and he hits hard.</div>
+                <div class="companion-backstory" data-i18n="companions.vex_backstory">He was born with a wasting disease. He's been slowly dying his entire life. He deals with it by stealing things and laughing about everything. His quest line ("One More Sunrise") has a time limit and it's real.</div>
+                <div class="companion-meta">
+                    <span data-i18n="companions.vex_role">Damage</span>
+                    <span data-i18n="companions.vex_recruit">Recruits: Level 25</span>
+                    <span data-i18n="companions.vex_quest">Quest: One More Sunrise</span>
+                </div>
+                <div class="companion-quote" data-i18n="companions.vex_quote">"Life's too short to take seriously. Trust me, I know."</div>
+            </div>
+            <div class="companion-card">
+                <h3 data-i18n="companions.melodia_name">Melodia</h3>
+                <div class="companion-title" data-i18n="companions.melodia_title">The Songweaver</div>
+                <div class="companion-desc" data-i18n="companions.melodia_desc">A bard who runs the Music Shop until you convince her to travel with you. Her songs buff the whole party in a fight. Support and healing wrapped in performance.</div>
+                <div class="companion-backstory" data-i18n="companions.melodia_backstory">She lost the other half of a duet a long time ago and has been chasing an unfinished song ever since. Her quest line, "The Lost Opus," is about finishing it. Recruit her from the Music Shop once you are established.</div>
+                <div class="companion-meta">
+                    <span data-i18n="companions.melodia_role">Support (Bard/Hybrid)</span>
+                    <span data-i18n="companions.melodia_recruit">Recruits: Music Shop</span>
+                    <span data-i18n="companions.melodia_quest">Quest: The Lost Opus</span>
+                </div>
+                <div class="companion-quote" data-i18n="companions.melodia_quote">"Every song needs an ending. Even mine."</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Endings -->
+<section id="endings">
+    <div class="container">
+        <h2 class="section-title" style="color:var(--red);text-shadow:var(--glow-red)" data-i18n="endings.title">FIVE ENDINGS</h2>
+        <p class="section-subtitle" data-i18n="r1.endings_sub">Not listed here. Deliberately.</p>
+        <div class="story-page endings-teaser">
+            <p data-i18n-html="r1.endings_desc">The game ends when you answer the Weary Creator's question at the bottom of floor 100. There are five answers. Power is one. Compassion is another. Two of them cannot be reached until the world has looped and the people in it begin to remember that it looped. No one agrees on which ending is the right one; the man who wrote them does not agree with himself. That is the design.</p>
+            <p class="endings-close" data-i18n="r1.endings_close">Each ending you reach unlocks a prestige class for your next life. The loop is the game.</p>
+        </div>
+    </div>
+</section>
+
+<!-- History -->
+<section id="history">
+    <div class="container">
+        <h2 class="section-title" data-i18n="history.title">HISTORY</h2>
+        <p class="section-subtitle" data-i18n="history.subtitle">How a 1993 BBS door game became this.</p>
+
+        <div class="history-timeline">
+            <div class="history-entry">
+                <h3 data-i18n-html="history.bbs_title">BBSes (1978-1999)</h3>
+                <p data-i18n-html="history.bbs_desc">If you're under 35 you probably missed this entirely. Before the web, people ran Bulletin Board Systems out of their houses. You'd use your phone line to dial into someone else's computer with a modem. It made this awful screeching noise during the handshake and then you were in: ANSI art, message forums, file downloads, games. There were something like 25,000 BBSes in the US by 1992, each one run by a "SysOp" on a dedicated phone line in their spare bedroom.</p>
+            </div>
+
+            <div class="history-entry">
+                <h3 data-i18n="history.doors_title">Door Games</h3>
+                <p data-i18n-html="history.doors_desc">BBSes could run external programs called "door games." Totally text-based, running over a phone line at 2400-14400 baud, and you only got limited play time per day because other callers needed the line. The constraints were insane by modern standards, but that's exactly what made people creative. Trade Wars 2002, Legend of the Red Dragon, Usurper: these games had persistent worlds where what one caller did today affected what the next caller found tomorrow. Before the term "MMO" existed, these were it.</p>
+            </div>
+
+            <div class="history-entry">
+                <h3 data-i18n="history.usurper_title">Usurper (1993)</h3>
+                <p data-i18n-html="history.usurper_desc"><strong style="color:var(--gold)">Jakob Dangarden</strong> wrote it in Turbo Pascal. LORD was the big one at the time, but Usurper went way deeper: real class differences, 10 races, a 100-level dungeon, team warfare, throne politics, complex progression. Set in Dorashire, you explored the Dungeons of Durunghins and the whole point was to get powerful enough to take the throne. It was harder and darker than most door games. Not as popular as LORD but the people who played it <em>really</em> played it.</p>
+            </div>
+
+            <div class="history-entry">
+                <h3 data-i18n="history.alive_title">Who Kept It Alive</h3>
+                <p data-i18n-html="history.alive_desc"><strong style="color:var(--gold)">Jakob Dangarden</strong> open-sourced Usurper under the GPL in 2004. Can't overstate how important that was. Without that, this remake literally could not exist.<br><br><strong style="color:var(--gold)">Rick Parrish</strong> at R&amp;M Software ported the Turbo Pascal source to run on modern systems. He also wrote GameSrv, which is the BBS server software that a lot of the surviving door game community still runs on. Huge amount of work.<br><br><strong style="color:var(--gold)">Daniel Zingaro</strong> did a ton of bug fixing on the ancient Pascal code. Edge cases from 1993 that nobody had bothered to track down until he went through it methodically. Version 0.20e is stable because of him.</p>
+            </div>
+
+            <div class="history-entry">
+                <h3 data-i18n-html="history.reborn_title">Usurper Reborn (2024-Now)</h3>
+                <p data-i18n-html="history.reborn_desc">I (<strong style="color:var(--gold)">Jason Knight</strong>) started this project because I kept coming back to Usurper and thinking about what it could've been if the 90s hardware constraints weren't a factor. The original game had so much going on under the hood (race mechanics, class abilities, political systems), but the BBS environment limited how far any of it could go. I wanted to see what happened if you took that foundation and built on it with modern tools.<br><br>It's written in C# on .NET 8.0. All the original gameplay is in there. Then I added about 60 unique NPCs with an autonomous world simulation, a companion system, New Game+ where the NPCs gradually become aware of the loop, seven god encounters with branching dialogue, and five endings. The world simulation runs on the server 24/7 and keeps going whether anyone's logged in or not. It still runs on BBSes too: there are a couple boards on the BBS list below that have it installed as a door game right now.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Connect -->
+<section id="connect">
+    <div class="container">
+        <h2 class="section-title" data-i18n="connect.title">PLAY</h2>
+        <div class="connect-methods">
+            <div class="connect-card">
+                <h3 data-i18n-html="connect.browser_title">&#9658; Play in Browser</h3>
+                <p data-i18n="connect.browser_desc">No install, no download. Opens a terminal right here in your browser.</p>
+                <button class="btn btn-primary" onclick="openTerminal()" style="width:100%;justify-content:center;" data-i18n="connect.browser_btn">Play Now</button>
+            </div>
+            <div class="connect-card">
+                <h3 data-i18n-html="connect.ssh_title">&#9658; SSH (Recommended)</h3>
+                <p data-i18n="connect.ssh_desc">Best experience. Use any terminal or MUD client that supports SSH.</p>
+                <div class="ssh-command" onclick="copyCommand(this)">
+                    ssh usurper@play.usurper-reborn.net -p 4000
+                    <span class="copy-hint">click to copy</span>
+                </div>
+                <p style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-dim);">Password: <span style="color:var(--green);">play</span> / then login or register in-game</p>
+            </div>
+            <div class="connect-card">
+                <h3 data-i18n-html="connect.telnet_title">&#9658; Telnet</h3>
+                <p data-i18n="connect.telnet_desc">For MUD clients that don't do SSH. Unencrypted but works fine.</p>
+                <div class="ssh-command" onclick="copyCommand(this)">
+                    telnet play.usurper-reborn.net 4000
+                    <span class="copy-hint">click to copy</span>
+                </div>
+                <p style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-dim);">No password needed / login or register at the welcome screen</p>
+            </div>
+            <div class="connect-card">
+                <h3 data-i18n-html="connect.download_title">&#9658; Download</h3>
+                <p data-i18n="connect.download_desc">Standalone builds for Windows, Linux, and macOS. Play offline or connect to the online server.</p>
+                <a class="btn btn-secondary" href="https://github.com/binary-knight/usurper-reborn/releases/latest" target="_blank" style="width:100%;justify-content:center;" data-i18n="connect.download_btn">Latest Release on GitHub</a>
+            </div>
+            <div class="connect-card">
+                <h3 data-i18n-html="connect.steam_title">&#9658; Steam</h3>
+                <p data-i18n="connect.steam_desc">Usurper Reborn is available on Steam. Includes bundled terminal and fonts.</p>
+                <p class="free-steam-note" data-i18n="r1.free_steam">The game is free and open source: play it in the browser, over SSH or telnet, or from the GitHub release builds. The Steam version is the same game with a terminal and fonts bundled, and buying it is an optional way to support development.</p>
+                <a class="btn btn-steam" href="https://store.steampowered.com/app/4336570/" target="_blank" style="width:100%;justify-content:center;" data-i18n="connect.steam_btn">Get on Steam</a>
+            </div>
+            <div class="connect-card">
+                <h3 data-i18n-html="connect.observatory_title">&#9658; The Observatory</h3>
+                <p data-i18n="connect.observatory_desc">Track NPC relationships, personality data, demographics, and live events as they happen on the server.</p>
+                <a class="btn btn-secondary" href="/dashboard" style="width:100%;justify-content:center;" data-i18n="connect.observatory_btn">Open Dashboard</a>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:center;margin-top:32px;">
+            <iframe src="https://store.steampowered.com/widget/4336570/" frameborder="0" width="646" height="190" style="max-width:100%;"></iframe>
+        </div>
+    </div>
+</section>
+
+<!-- BBS List -->
+<section id="bbs-list">
+    <div class="container">
+        <h2 class="section-title" data-i18n="bbs.title">BBS LIST</h2>
+        <p class="section-subtitle" data-i18n="bbs.subtitle">BBSes that are running Usurper Reborn as a door game right now.</p>
+
+        <table class="bbs-table">
+            <thead>
+                <tr>
+                    <th data-i18n="bbs.th_name">BBS Name</th>
+                    <th data-i18n="bbs.th_software">Software</th>
+                    <th data-i18n="bbs.th_address">Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="color:var(--text)">Shurato's Heavenly Sphere</td>
+                    <td>EleBBS</td>
+                    <td style="color:var(--green)"><a href="https://shsbbs.net" target="_blank" style="color:var(--green)">shsbbs.net</a></td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text)">The X-BIT BBS</td>
+                    <td>Synchronet</td>
+                    <td style="color:var(--green)"><a href="https://x-bit.org" target="_blank" style="color:var(--green)">x-bit.org</a> :23 (telnet) / ssh -p 22222</td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text)">The UNIX-BIT BBS</td>
+                    <td>Synchronet</td>
+                    <td style="color:var(--green)"><a href="https://x-bit.org" target="_blank" style="color:var(--green)">x-bit.org</a> :1336 (telnet) / ssh -p 1337</td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text)">Lunatics Unleashed</td>
+                    <td>Mystic</td>
+                    <td style="color:var(--green)">lunaticsunleashed.ddns.net:2333</td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text)">A-Net Online</td>
+                    <td>Synchronet</td>
+                    <td style="color:var(--green)"><a href="https://bbs.a-net.online" target="_blank" style="color:var(--green)">bbs.a-net.online</a> :1337 (telnet) / ssh -p 1338</td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text)">Nite Eyes BBS</td>
+                    <td>Mystic</td>
+                    <td style="color:var(--green)">bbs.lizardmaster.com</td>
+                </tr>
+                <tr>
+                    <td style="color:var(--text)">Looney Bin BBS</td>
+                    <td>-</td>
+                    <td style="color:var(--green)"><a href="https://looneybinbbs.com" target="_blank" style="color:var(--green)">looneybinbbs.com</a>:2023</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="bbs-note">
+            <p data-i18n-html="bbs.note">Running Usurper Reborn on your board? <a href="https://github.com/binary-knight/usurper-reborn/issues" target="_blank">Let me know and I'll add you.</a></p>
+        </div>
+    </div>
+</section>
+
+<!-- Roadmap -->
+<section id="roadmap">
+    <div class="container">
+        <h2 class="section-title" style="color:var(--green);text-shadow:0 0 10px rgba(80,250,123,0.4)" data-i18n="r1.road_title">ROADMAP</h2>
+        <p class="section-subtitle" data-i18n="r1.road_sub">Built in the open since 2024. The source, the issue tracker, and this list are public, and half of what ships begins as a player report. A plan is only as good as its execution; judge for yourself:</p>
+
+        <div class="history-timeline">
+            <div class="history-entry roadmap-now">
+                <h3 data-i18n="r1.road_now_t">Now: 1.3.8 is live</h3>
+                <p data-i18n="r1.road_now_d">1.3.8 is out: you can tell an ally to wait in a cleared dungeon room, allies who see a teammate finished remember it, and a single player load now starts from a clean story, with NPC opinions and companion settings kept as they were saved. Fixes to the stance menu, the news, saves, the SSH relay and the English spelling round it out. The roadmap below says what comes next.</p>
+            </div>
+            <h3 class="roadmap-group" data-i18n="r1.road_next_h">Next</h3>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_20_t">2.0: The graphical client</h3>
+                <p data-i18n="r1.road_20_d">A graphical client for the same living world, grown from the one that already runs in the repository.</p>
+                <p class="roadmap-when" data-i18n="r1.road_20_when">After 1.3.8</p>
+            </div>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_beyond_t">Beyond</h3>
+                <p data-i18n="r1.road_beyond_d">More languages. And more of the world growing on its own: settlements, wilderness, families, townsfolk on the online server who fight, talk and travel with more sense, and whatever the simulation surprises us with next. Bring ideas to Discord; they have a habit of shipping with your name in the release notes.</p>
+                <p class="roadmap-when" data-i18n="r1.road_beyond_when">After 2.0</p>
+            </div>
+            <h3 class="roadmap-group roadmap-group-shipped" data-i18n="r1.road_shipped_h">Recently shipped</h3>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_138_t">1.3.8: Allies and saves</h3>
+                <p data-i18n="r1.road_138_d">Shipped: an order to tell an ally to wait in a cleared room, allies who remember a fallen teammate, single player loads that start clean, NPC opinions that hold across a load and an SSH relay that keeps the game's last lines, with 11 changes in all.</p>
+            </div>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_137_t">1.3.7: Class tuning</h3>
+                <p data-i18n="r1.road_137_d">Shipped: the classes tuned from the measurements of every class at every depth and against every Old God (Power Hat, the Alchemist's late bombs, the Voidreaver's Constitution and Corruption Harvest), harder monsters on floors 76 to 100, and Manwe's Creator's Ward against gear enchantments, with 18 changes in all.</p>
+            </div>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_136_t">1.3.6: Class audit</h3>
+                <p data-i18n="r1.road_136_d">Shipped: five enchant rules (a real magic resistance, poison over several rounds, Titan's Resolve for max HP, enchants for companions, abilities, PvP and world bosses, and stronger Phoenix Fire and Frostbite), and an audit of every ability and spell of all seventeen classes, with 79 changes in all so each does what its text says.</p>
+            </div>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_135_t">1.3.5: Enchants and the Old Gods</h3>
+                <p data-i18n="r1.road_135_d">Shipped: counter enchants against the last three Old Gods, Maelketh scaled to party size and Manwe made winnable for a full party with Godbane, many enchant and loot effect fixes, and reworked gear crit damage, regeneration and armor piercing. Dungeon floors 11 to 34 were measured and kept as they are; how gear grows from floor to floor is measured and tuned with the classes in 1.3.6 and 1.3.7.</p>
+            </div>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_134_t">1.3.4: Password reset and the Old Gods measured</h3>
+                <p data-i18n="r1.road_134_d">Shipped: you can reset a forgotten password by email, and the Old God fights and prestige classes were measured, with fixes where a spell or a god did not do what its text said.</p>
+            </div>
+            <div class="history-entry">
+                <h3 data-i18n="r1.road_133_t">1.3.3: Dungeon floors 25 to 100</h3>
+                <p data-i18n="r1.road_133_d">Shipped: dungeon floors 25 to 100 grow harder with depth and are built for a full team of five, and allies at 0 HP are Downed, can be rescued with a potion and are lost only when a monster finishes them.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Community -->
+<section id="community">
+    <div class="container">
+        <h2 class="section-title" style="color:#5865F2;text-shadow:0 0 10px rgba(88,101,242,0.4)" data-i18n="r1.comm_title">THE TOWN OUTSIDE THE GAME</h2>
+        <p class="section-subtitle" data-i18n="r1.comm_sub">Small, friendly, and unusually effective: bug reports here become patches in days, and player ideas ship with credit. Come tell us how you died.</p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:24px;">
+            <iframe src="https://discord.com/widget?id=1361378414002573312&theme=dark" width="350" height="400" allowtransparency="true" frameborder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts" style="max-width:100%;"></iframe>
+        </div>
+    </div>
+</section>
+
+<!-- Sponsors -->
+<section class="sponsors-section" id="sponsors">
+    <div class="container" style="padding-top:48px;padding-bottom:48px;">
+        <h2 class="section-title" style="color:#ea4aaa;text-shadow:0 0 10px rgba(234,74,170,0.5)" data-i18n-html="sponsors.title">SPONSORS</h2>
+        <p class="section-subtitle" data-i18n="r1.sponsors_sub">Free forever, GPL forever. No ads, no microtransactions. These people keep the server standing anyway. Thank you.</p>
+        <div class="sponsors-grid" id="sponsors-grid">
+            <div class="sponsors-empty" id="sponsors-loading" data-i18n="sponsors.loading">Loading sponsors...</div>
+        </div>
+        <div class="sponsor-cta">
+            <a href="https://github.com/sponsors/binary-knight" target="_blank" data-i18n-html="sponsors.cta">&#9829; Become a Sponsor</a>
+        </div>
+    </div>
+</section>
+
+<!-- Finale -->
+<section id="finale" class="finale-section">
+    <div class="container">
+        <p class="finale-line1" data-i18n="r1.finale_line1">Somewhere below floor 90, the god who made everything is waiting to ask you one question.</p>
+        <p class="finale-line2" data-i18n="r1.finale_line2">The town will remember your answer. So will their children.</p>
+        <div class="hero-buttons" style="margin-top:28px;">
+            <a class="btn btn-steam finale-steam" href="https://store.steampowered.com/app/4336570/" target="_blank" rel="noopener" hidden data-i18n="connect.steam_btn">Get on Steam</a>
+            <button class="btn btn-primary" onclick="openTerminal();window.scrollTo({top:0,behavior:'smooth'});" data-i18n="r1.finale_cta">&#9658; Begin</button>
+        </div>
+        <p class="hero-cta-note" style="margin-top:12px;"><a href="#story" style="color:var(--text-dim);" data-i18n="r1.finale_alt">or read the story first</a></p>
+    </div>
+</section>
+
+<!-- Credits -->
+<section id="credits">
+    <div class="container">
+        <h2 class="section-title" style="color:var(--gold);text-shadow:var(--glow-gold)" data-i18n="credits.title">CREDITS</h2>
+
+        <div class="credits-grid">
+            <div class="credit-card">
+                <h3 data-i18n="credits.jakob_name">Jakob Dangarden</h3>
+                <div class="credit-role" data-i18n="credits.jakob_role">Original Creator (1993)</div>
+                <p data-i18n="credits.jakob_desc">Wrote Usurper in Turbo Pascal. JAS Software. Made the decision to GPL it in 2004 which is the only reason any of this is possible.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.rick_name">Rick Parrish</h3>
+                <div class="credit-role" data-i18n-html="credits.rick_role">Preservation &amp; Porting</div>
+                <p data-i18n="credits.rick_desc">Ported the original Pascal to modern systems. Created GameSrv. If you've played a door game in the last 15 years, Rick's software was probably involved.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.daniel_name">Daniel Zingaro</h3>
+                <div class="credit-role" data-i18n="credits.daniel_role">Bug Fixing</div>
+                <p data-i18n="credits.daniel_desc">Went through the 1993 Pascal source line by line fixing bugs nobody else had bothered to track down. v0.20e is the stable version because of his work.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.jason_name">Jason Knight</h3>
+                <div class="credit-role" data-i18n="credits.jason_role">Usurper Reborn</div>
+                <p data-i18n="credits.jason_desc">That's me. Built the C# remake, wrote all the story content, the NPC system, the world sim, the god encounters. Still actively developing it.</p>
+            </div>
+            <div class="credit-card">
+                <h3><a href="https://x-bit.org/" target="_blank" style="color:var(--gold);text-decoration:none;" data-i18n="credits.xbit_name">xbit</a></h3>
+                <div class="credit-role" data-i18n="credits.xbit_role">ANSI Art</div>
+                <p data-i18n-html="credits.xbit_desc">Race and class portrait art seen during character creation. Beautiful ANSI art from <a href="https://x-bit.org/" target="_blank" style="color:var(--cyan-dim);">x-bit.org</a>.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.sudden_name">Sudden Death</h3>
+                <div class="credit-role" data-i18n="credits.sudden_role">ANSI Tools</div>
+                <p data-i18n-html="credits.sudden_desc">Creator of <a href="https://github.com/grymmjack/rez2ans" target="_blank" style="color:var(--cyan-dim);">rez2ans</a>, the ANSI conversion tool used to bring portrait art into the game.</p>
+            </div>
+            <div class="credit-card">
+                <h3><a href="http://lunaticsunleashed.ddns.net" target="_blank" style="color:var(--gold);text-decoration:none;" data-i18n="credits.cozmo_name">Cozmo</a></h3>
+                <div class="credit-role" data-i18n="credits.cozmo_role">ANSI Knowledge</div>
+                <p data-i18n-html="credits.cozmo_desc">ANSI art knowledge and guidance from <a href="http://lunaticsunleashed.ddns.net" target="_blank" style="color:var(--cyan-dim);">Lunatics Unleashed</a>.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.fastfinge_name">fastfinge</h3>
+                <div class="credit-role" data-i18n="credits.fastfinge_role">Code Contributions</div>
+                <p data-i18n="credits.fastfinge_desc">Community contributor helping improve the codebase.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.maxsond_name">maxsond</h3>
+                <div class="credit-role" data-i18n="credits.maxsond_role">Code Contributions</div>
+                <p data-i18n="credits.maxsond_desc">Community contributor helping improve the codebase.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.evan_name">evanofficial</h3>
+                <div class="credit-role" data-i18n="credits.evan_role">Code Contributions</div>
+                <p data-i18n="credits.evan_desc">Accessibility improvements including persistent screen reader preferences.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.lowleveljavacoder_name">LowLevelJavaCoder</h3>
+                <div class="credit-role" data-i18n="credits.lowleveljavacoder_role">Code Contributions</div>
+                <p data-i18n="credits.lowleveljavacoder_desc">Community contributor helping improve the codebase across many systems.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.coosh_name">Coosh</h3>
+                <div class="credit-role" data-i18n="credits.coosh_role">Code Contributions</div>
+                <p data-i18n="credits.coosh_desc">Community contributor. Found and fixed an XP-formula desync regression by tracing his own soft-locked Lv.73 character to 12 duplicated copies of the same function across the codebase, then centralizing them into one canonical implementation.</p>
+            </div>
+            <div class="credit-card">
+                <h3 data-i18n="credits.testingbytes_name">TestingBytes</h3>
+                <div class="credit-role" data-i18n="credits.testingbytes_role">Code Contributions</div>
+                <p data-i18n="credits.testingbytes_desc">Community contributor helping polish the game's menus.</p>
+            </div>
+        </div>
+
+        <div style="text-align:center;margin-top:32px;color:var(--text-dim);font-size:14px;">
+            <p data-i18n="credits.thanks">Thanks to every SysOp who kept a board running, and every kid who dialed in to explore Durunghins.</p>
+            <p style="margin-top:12px;"><a href="https://discord.gg/EZhwgDT6Ta" target="_blank" style="color:var(--cyan-dim);text-decoration:none;" data-i18n="credits.discord">Join us on Discord</a></p>
+        </div>
+    </div>
+</section>
+
+<!-- studio: structures s1 and s3 screenshot strip -->
+<section id="shots" class="shots-section" hidden>
+    <div class="container">
+        <h2 class="section-title" data-i18n="r2.shots_title">IN THE TERMINAL</h2>
+        <div class="shot-strip">
+            <figure class="print">
+                <img src="img/shot-combat.webp" width="911" height="519" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r2.shot_combat">Combat</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/shot-main-street.webp" width="911" height="540" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r2.shot_street">Main Street</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/shot-dungeon.webp" width="911" height="897" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r2.shot_dungeon">The dungeon</figcaption>
+            </figure>
+            <figure class="print">
+                <img src="img/shot-status.webp" width="911" height="939" alt="" loading="lazy" decoding="async">
+                <figcaption data-i18n="r2.shot_status">Character status</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- studio: structures s1 and s3 Steam band -->
+<section id="steam-band" class="steam-band" hidden>
+    <div class="container">
+        <p data-i18n="connect.steam_desc">Usurper Reborn is available on Steam. Includes bundled terminal and fonts.</p>
+        <a class="btn btn-steam" href="https://store.steampowered.com/app/4336570/" target="_blank" rel="noopener" data-i18n="connect.steam_btn">Get on Steam</a>
+    </div>
+</section>
+
+<!-- studio: structures s1 and s3 More block -->
+<section id="more" class="more-block" hidden>
+    <div class="container">
+        <h2 class="section-title" data-i18n="r2.more_title">MORE</h2>
+        <ul class="more-list">
+                <li data-more="live-stats"><a href="#live-stats" data-i18n="r1.stats_title">THE WORLD, RIGHT NOW</a></li>
+                <li data-more="philosophy"><a href="#philosophy" data-i18n="philosophy.title">WHY I MADE THIS</a></li>
+                <li data-more="features"><a href="#features" data-i18n="r1.world_title">A WORLD THAT REMEMBERS YOU</a></li>
+                <li data-more="story"><a href="#story" data-i18n="story.title">THE STORY</a></li>
+                <li data-more="companions"><a href="#companions" data-i18n="companions.title">COMPANIONS</a></li>
+                <li data-more="endings"><a href="#endings" data-i18n="endings.title">FIVE ENDINGS</a></li>
+                <li data-more="history"><a href="#history" data-i18n="history.title">HISTORY</a></li>
+                <li data-more="bbs-list"><a href="#bbs-list" data-i18n="bbs.title">BBS LIST</a></li>
+                <li data-more="roadmap"><a href="#roadmap" data-i18n="r1.road_title">ROADMAP</a></li>
+                <li data-more="community"><a href="#community" data-i18n="r1.comm_title">THE TOWN OUTSIDE THE GAME</a></li>
+                <li data-more="sponsors"><a href="#sponsors" data-i18n-html="sponsors.title">SPONSORS</a></li>
+                <li data-more="credits"><a href="#credits" data-i18n="credits.title">CREDITS</a></li>
+        </ul>
+    </div>
+</section>
+
+<!-- studio: structure s2 Steam bar -->
+<div class="steam-bar" id="steam-bar" hidden>
+    <div class="container">
+        <span class="steam-bar-name">USURPER REBORN</span>
+        <span class="steam-bar-line" data-i18n="connect.steam_desc">Usurper Reborn is available on Steam. Includes bundled terminal and fonts.</span>
+        <a class="btn btn-steam" href="https://store.steampowered.com/app/4336570/" target="_blank" rel="noopener" data-i18n="connect.steam_btn">Get on Steam</a>
+    </div>
+</div>
+
+<footer>
+    <div class="container">
+        <div class="footer-links">
+            <a href="https://github.com/binary-knight/usurper-reborn" target="_blank" data-i18n="footer.github">GitHub</a>
+            <a href="https://github.com/binary-knight/usurper-reborn/issues" target="_blank" data-i18n="footer.bug">Report Bug</a>
+            <a href="https://discord.gg/EZhwgDT6Ta" target="_blank" data-i18n="footer.discord">Discord</a>
+        </div>
+        <p data-i18n-html="footer.desc">Usurper Reborn: a free, open-source remake of Usurper (1993) by Jakob Dangarden.</p>
+        <p style="margin-top:4px;" data-i18n-html="footer.tech">GPL v2 &bull; C# / .NET 8.0 &bull; Made by one person who liked BBS games too much</p>
+    </div>
+</footer>
+
+<script src="/escape.js"></script>
+<script>
+    // --- i18n Engine ---
+    var i18nStrings = {};
+    var i18nLang = localStorage.getItem('lang') || 'en';
+
+    function t(key) {
+        return i18nStrings[key] || key;
+    }
+
+    function applyTranslations() {
+        document.querySelectorAll('[data-i18n]').forEach(function(el) {
+            var key = el.getAttribute('data-i18n');
+            if (i18nStrings[key]) el.textContent = i18nStrings[key];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(function(el) {
+            var key = el.getAttribute('data-i18n-html');
+            if (i18nStrings[key]) el.innerHTML = i18nStrings[key];
+        });
+    }
+
+    function loadLanguage(lang) {
+        return fetch('lang/' + lang + '.json')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                i18nStrings = data;
+                i18nLang = lang;
+                localStorage.setItem('lang', lang);
+                var sel = document.getElementById('lang-select');
+                if (sel) sel.value = lang;
+                applyTranslations();
+                // Stats are rendered via innerHTML (no data-i18n attributes) so applyTranslations can't
+                // fix keys that rendered before the lang file loaded. If we already have cached stats
+                // data, re-render now so any raw `stats.*` keys get replaced with localized text.
+                if (_lastStatsData) renderStats(_lastStatsData);
+            })
+            .catch(function() {
+                if (lang !== 'en') loadLanguage('en');
+            });
+    }
+
+    function switchLanguage(lang) {
+        loadLanguage(lang);
+    }
+
+    // Known language display names (add new languages here as they're created)
+    var LANG_NAMES = {
+        en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch',
+        pt: 'Português', it: 'Italiano', nl: 'Nederlands', pl: 'Polski',
+        ru: 'Русский', ja: '日本語', ko: '한국어', zh: '中文',
+        sv: 'Svenska', da: 'Dansk', hu: 'Magyar', ar: 'العربية',
+        tr: 'Türkçe', cs: 'Čeština', ro: 'Română', fi: 'Suomi',
+        nb: 'Norsk', el: 'Ελληνικά', th: 'ไทย', vi: 'Tiếng Việt',
+        uk: 'Українська', hi: 'हिन्दी', he: 'עברית', id: 'Bahasa Indonesia'
+    };
+
+    // Auto-detect available languages from server
+    function populateLanguagePicker() {
+        fetch('/api/languages')
+            .then(function(res) { return res.json(); })
+            .then(function(langs) {
+                var sel = document.getElementById('lang-select');
+                if (!sel || !langs || !langs.length) return;
+                sel.innerHTML = '';
+                langs.forEach(function(code) {
+                    var opt = document.createElement('option');
+                    opt.value = code;
+                    opt.textContent = LANG_NAMES[code] || code;
+                    sel.appendChild(opt);
+                });
+                sel.value = i18nLang;
+            })
+            .catch(function() {});
+    }
+
+    // Load saved language on page load
+    if (i18nLang !== 'en') {
+        loadLanguage(i18nLang);
+    } else {
+        // Still load en.json so t() works for JS-generated strings
+        fetch('lang/en.json')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                i18nStrings = data;
+                var sel = document.getElementById('lang-select');
+                if (sel) sel.value = 'en';
+                // Same re-render as loadLanguage -- stats may have rendered with raw keys before en.json arrived.
+                if (_lastStatsData) renderStats(_lastStatsData);
+            })
+            .catch(function() {});
+    }
+    populateLanguagePicker();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+<script>
+    let terminal = null;
+    let ws = null;
+    let fitAddon = null;
+    let onDataDispose = null;
+    let onResizeDispose = null;
+
+    function openTerminal() {
+        const section = document.getElementById('terminal-section');
+        const status = document.getElementById('terminal-status');
+        section.classList.add('active');
+        section.scrollIntoView({ behavior: 'smooth' });
+
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            if (terminal) terminal.focus();
+            return;
+        }
+
+        if (!terminal) {
+            terminal = new Terminal({
+                cursorBlink: true,
+                fontSize: 14,
+                fontFamily: "'JetBrains Mono', 'Courier New', monospace",
+                theme: {
+                    background: '#0a0a0f',
+                    foreground: '#e0e0e0',
+                    cursor: '#00e5ff',
+                    selectionBackground: '#264f78',
+                    black: '#000000',
+                    red: '#ff4444',
+                    green: '#00ff88',
+                    yellow: '#ffaa00',
+                    blue: '#4488ff',
+                    magenta: '#aa66ff',
+                    cyan: '#00e5ff',
+                    white: '#e0e0e0',
+                    brightBlack: '#666666',
+                    brightRed: '#ff6666',
+                    brightGreen: '#66ffaa',
+                    brightYellow: '#ffcc44',
+                    brightBlue: '#66aaff',
+                    brightMagenta: '#cc88ff',
+                    brightCyan: '#33eeff',
+                    brightWhite: '#ffffff'
+                },
+                scrollback: 1000,
+                convertEol: true
+            });
+
+            fitAddon = new FitAddon.FitAddon();
+            terminal.loadAddon(fitAddon);
+            terminal.open(document.getElementById('terminal-container'));
+            fitAddon.fit();
+
+            window.addEventListener('resize', () => {
+                if (fitAddon) fitAddon.fit();
+            });
+        }
+
+        terminal.clear();
+        status.textContent = t('terminal.status.connecting');
+        status.className = 'terminal-status';
+
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}/ws`);
+        ws.binaryType = 'arraybuffer';
+
+        ws.onopen = () => {
+            status.textContent = t('terminal.status.connected');
+            status.className = 'terminal-status connected';
+            terminal.focus();
+
+            if (fitAddon) {
+                const dims = fitAddon.proposeDimensions();
+                if (dims) {
+                    ws.send(JSON.stringify({ type: 'resize', cols: dims.cols, rows: dims.rows }));
+                }
+            }
+        };
+
+        ws.onmessage = (event) => {
+            if (event.data instanceof ArrayBuffer) {
+                terminal.write(new Uint8Array(event.data));
+            } else {
+                terminal.write(event.data);
+            }
+        };
+
+        ws.onclose = () => {
+            status.textContent = t('terminal.status.disconnected');
+            status.className = 'terminal-status';
+            terminal.write('\r\n\x1b[90m--- Connection closed ---\x1b[0m\r\n');
+        };
+
+        ws.onerror = () => {
+            status.textContent = t('terminal.status.error');
+            status.className = 'terminal-status error';
+        };
+
+        // Dispose previous handlers to prevent duplicate keystroke sends on reconnect
+        if (onDataDispose) onDataDispose.dispose();
+        if (onResizeDispose) onResizeDispose.dispose();
+
+        onDataDispose = terminal.onData((data) => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(data);
+            }
+        });
+
+        onResizeDispose = terminal.onResize(({ cols, rows }) => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+            }
+        });
+    }
+
+    function closeTerminal() {
+        if (ws) {
+            ws.close();
+            ws = null;
+        }
+        document.getElementById('terminal-section').classList.remove('active');
+    }
+
+    function copyCommand(el) {
+        const text = el.textContent.replace('click to copy', '').trim();
+        navigator.clipboard.writeText(text).then(() => {
+            const hint = el.querySelector('.copy-hint');
+            hint.textContent = 'copied!';
+            hint.style.color = 'var(--green)';
+            setTimeout(() => {
+                hint.textContent = 'click to copy';
+                hint.style.color = '';
+            }, 2000);
+        });
+    }
+
+    // --- Live Stats Dashboard ---
+    // escapeHtml and safeHttpsUrl come from /escape.js.
+
+    function formatNumber(n) {
+        n = Number(n) || 0;
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+        return String(n);
+    }
+
+    function formatGold(n) {
+        n = Number(n) || 0;
+        if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B';
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+        return String(n);
+    }
+
+    function getTimeAgo(dateStr) {
+        if (!dateStr) return '';
+        const diff = Date.now() - new Date(dateStr + 'Z').getTime();
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return t('stats.just_now');
+        if (mins < 60) return t('stats.time_minutes').replace('{0}', mins);
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return t('stats.time_hours').replace('{0}', hrs);
+        return t('stats.time_days').replace('{0}', Math.floor(hrs / 24));
+    }
+
+    function getActivityColor(msg) {
+        if (!msg) return '#888899';
+        // Lifecycle events
+        if (/passed away|soul moves on/i.test(msg)) return '#9966cc';   // ⚱ natural death = muted purple
+        if (msg.includes('\u2020')) return '#ff4444';                    // † combat death = red
+        if (/expecting a child/i.test(msg)) return '#ffaacc';           // pregnancy = soft pink
+        if (/proud parents|baby|born/i.test(msg)) return '#ff88dd';     // birth = bright pink
+        if (/come of age|joined the realm/i.test(msg)) return '#44ddaa'; // coming-of-age = teal
+        if (/birthday|celebrates their/i.test(msg)) return '#ffdd44';  // 🎂 birthday = gold
+        if (/COUP|ASSASSINATION|SCANDAL|SABOTAGE/.test(msg)) return '#ff6666'; // politics = bright red
+        if (/Level \d/.test(msg)) return '#ffaa00';                     // level up = gold
+        if (/team|Team/.test(msg)) return '#00e5ff';                    // team activity = cyan
+        if (/dungeon|Dungeon|conquered/.test(msg)) return '#cc66ff';    // dungeon = magenta
+        if (/purchased|deposit|Bank/.test(msg)) return '#00ff88';       // commerce = green
+        if (/divorced/i.test(msg)) return '#cc4444';                        // divorce = dark red
+        if (/affair|Scandal/i.test(msg)) return '#ff4488';                  // affair = hot pink
+        if (/polyamorous/i.test(msg)) return '#dd66ff';                    // polyamory = violet
+        if (/married|Wedding|love|Love Street/.test(msg)) return '#ff66aa'; // romance = pink
+        if (/Temple|blessing|altar/.test(msg)) return '#aaaaff';        // temple = light blue
+        if (/Guard|guard|Royal/.test(msg)) return '#ffcc44';            // military = amber
+        if (/training|trained/.test(msg)) return '#88ccff';             // training = light cyan
+        if (/returned from the realm of the dead/i.test(msg)) return '#88ff88'; // respawn = green
+        // Living World AI events (v0.29.0)
+        if (/telling anyone who'll listen/i.test(msg)) return '#cc9933';       // gossip = tavern amber
+        if (/pickpocket|stole.*gold/i.test(msg)) return '#ff8844';             // theft = orange
+        if (/publicly challenged|emerged victorious/i.test(msg)) return '#ddbb44'; // challenge = bronze
+        if (/amassed a fortune|wealthiest/i.test(msg)) return '#ffcc00';       // wealth goal = bright gold
+        if (/settled the score|got revenge/i.test(msg)) return '#ff6644';      // revenge = fiery orange
+        if (/formed a powerful.*alliance/i.test(msg)) return '#44ccff';        // alliance = sky blue
+        if (/wave of rage|wave of panic|wave of celebration|wave of grief/i.test(msg)) return '#bb88ff'; // emotional cascade = lavender
+        if (/brawl|got into a/i.test(msg)) return '#ff5555';                   // brawl = red-orange
+        return '#ccccdd';                                               // default = light gray
+    }
+
+    var feedsInitialized = false;
+
+    function renderStats(data) {
+        const container = document.getElementById('stats-content');
+        if (!data || data.error) {
+            container.innerHTML = '<div class="stats-error">' + t('stats.error') + '</div>';
+            return;
+        }
+
+        // Build the "upper" section (online, stats, leaderboards) - refreshed every 30s
+        let html = '';
+
+        // Online players section
+        const onlineCount = data.onlineCount || 0;
+        const dotClass = onlineCount > 0 ? '' : ' offline';
+        const countClass = onlineCount > 0 ? '' : ' none';
+        html += '<div class="stats-online-header">';
+        html += '<div class="online-dot' + dotClass + '"></div>';
+        html += '<span class="online-count' + countClass + '">';
+        if (onlineCount === 0) html += t('stats.online_none');
+        else if (onlineCount === 1) html += t('stats.online_one');
+        else html += t('stats.online_many').replace('{0}', escapeHtml(onlineCount));
+        html += '</span></div>';
+
+        if (data.online && data.online.length > 0) {
+            html += '<table class="online-players-table"><thead><tr>';
+            html += '<th>' + t('stats.th_player') + '</th><th>' + t('stats.th_class') + '</th><th>' + t('stats.th_level') + '</th><th>' + t('stats.th_location') + '</th><th>' + t('stats.th_via') + '</th>';
+            html += '</tr></thead><tbody>';
+            for (const p of data.online) {
+                const isSpectating = p.location && p.location.startsWith('Spectating ');
+                html += '<tr>';
+                if (p.isImmortal && p.divineName) {
+                    html += '<td class="player-name immortal-name">' + escapeHtml(p.divineName) + '</td>';
+                    html += '<td class="player-class immortal-class">' + t('stats.immortal') + '</td>';
+                    html += '<td>' + escapeHtml(p.godLevel) + '</td>';
+                } else {
+                    html += '<td class="player-name">' + escapeHtml(p.name) + '</td>';
+                    html += '<td class="player-class">' + escapeHtml(p.className) + '</td>';
+                    html += '<td>' + escapeHtml(p.level) + '</td>';
+                }
+                if (isSpectating) {
+                    html += '<td style="color:#c084fc;font-style:italic">' + escapeHtml(p.location) + '</td>';
+                } else {
+                    html += '<td>' + escapeHtml(p.location) + '</td>';
+                }
+                html += '<td class="player-via">' + escapeHtml(p.connectionType || 'Unknown') + '</td>';
+                html += '</tr>';
+            }
+            html += '</tbody></table>';
+        } else {
+            html += '<div class="online-empty">' + t('stats.online_empty') + '</div>';
+        }
+
+        // Stats grid
+        const s = data.stats || {};
+        html += '<div class="stats-grid">';
+        // a count the answer does not carry shows as "--", never as a 0 nobody measured; a real 0 shows as 0
+        const stat = (v, f) => (typeof v === 'number' ? (f ? f(v) : v) : '--');
+        html += renderStatCard(stat(s.totalPlayers, formatNumber), t('stats.total_players'));
+        html += renderStatCard(stat(s.totalKills, formatNumber), t('stats.monsters_slain'));
+        html += renderStatCard(stat(s.avgLevel), t('stats.avg_level'));
+        html += renderStatCard(stat(s.deepestFloor), t('stats.deepest_floor'));
+        html += renderStatCard(stat(s.totalGold, formatGold), t('stats.total_gold'));
+        html += renderStatCard(stat(s.marriages) + ' / ' + stat(s.children), t('stats.marriages_kids'));
+        const permaTotal = (s.permadeadNpcs || 0) + (s.agedDeathNpcs || 0);
+        if (permaTotal > 0) {
+            html += renderStatCard((s.permadeadNpcs || 0) + ' / ' + (s.agedDeathNpcs || 0), t('stats.permadead_old_age'));
+        }
+        html += '</div>';
+
+        // Highlights
+        const h = data.highlights || {};
+        html += '<div class="highlights-grid">';
+        if (h.topPlayer) {
+            html += '<div class="highlight-card">';
+            html += '<div class="highlight-label">' + t('stats.top_adventurer') + '</div>';
+            html += '<div class="highlight-value">' + escapeHtml(h.topPlayer.name) + '</div>';
+            html += '<div class="highlight-detail">Level ' + escapeHtml(h.topPlayer.level) + ' ' + escapeHtml(h.topPlayer.className) + '</div>';
+            html += '</div>';
+        }
+        if (h.king) {
+            html += '<div class="highlight-card">';
+            html += '<div class="highlight-label">' + t('stats.current_ruler') + '</div>';
+            html += '<div class="highlight-value">' + escapeHtml(h.king) + '</div>';
+            html += '<div class="highlight-detail">' + t('stats.ruler_detail') + '</div>';
+            html += '</div>';
+        }
+        if (h.popularClass) {
+            html += '<div class="highlight-card">';
+            html += '<div class="highlight-label">' + t('stats.popular_class') + '</div>';
+            html += '<div class="highlight-value">' + escapeHtml(h.popularClass) + '</div>';
+            html += '<div class="highlight-detail">' + t('stats.popular_detail') + '</div>';
+            html += '</div>';
+        }
+        if (h.mostWanted) {
+            html += '<div class="highlight-card" style="border-color: #8b0000;">';
+            html += '<div class="highlight-label" style="color: #ff4444;">' + t('stats.most_wanted') + '</div>';
+            html += '<div class="highlight-value">' + escapeHtml(h.mostWanted.name) + '</div>';
+            html += '<div class="highlight-detail">' + t('stats.blood_price') + ': ' + escapeHtml(h.mostWanted.murderWeight) + ' | Level ' + escapeHtml(h.mostWanted.level) + ' ' + escapeHtml(h.mostWanted.className) + '</div>';
+            html += '</div>';
+        }
+        html += '</div>';
+
+        // Immortals section (ascended player-gods)
+        if (data.immortals && data.immortals.length > 0) {
+            html += '<div class="leaderboard-section immortals"><h3>' + t('stats.pantheon_title') + '</h3>';
+            html += '<table class="leaderboard-table"><thead><tr>';
+            html += '<th>' + t('stats.th_divine_name') + '</th><th>' + t('stats.th_title') + '</th><th class="lb-alignment">' + t('stats.th_alignment') + '</th><th class="lb-believers">' + t('stats.th_believers') + '</th><th class="lb-status">' + t('stats.th_status') + '</th>';
+            html += '</tr></thead><tbody>';
+            for (const g of data.immortals) {
+                const onlineDot = g.isOnline ? '<span class="online-indicator">&#9679;</span>' : '';
+                html += '<tr>';
+                html += '<td class="lb-divine">' + onlineDot + escapeHtml(g.divineName) + '</td>';
+                html += '<td class="lb-title">' + escapeHtml(g.godTitle) + ' (Lv ' + escapeHtml(g.godLevel) + ')</td>';
+                html += '<td class="lb-alignment">' + escapeHtml(g.godAlignment) + '</td>';
+                html += '<td class="lb-believers">' + escapeHtml(g.believers) + '</td>';
+                html += '<td class="lb-status ' + (g.isOnline ? 'online' : 'offline') + '">' + (g.isOnline ? t('stats.online') : t('stats.offline')) + '</td>';
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+        }
+
+        // Player leaderboard (mortal players only)
+        if (data.leaderboard && data.leaderboard.length > 0) {
+            html += '<div class="leaderboard-section"><h3>' + t('stats.hall_of_fame') + '</h3>';
+            html += '<table class="leaderboard-table"><thead><tr>';
+            html += '<th class="rank-col">' + t('stats.th_rank') + '</th><th>' + t('stats.th_player') + '</th><th>' + t('stats.th_class') + '</th><th class="lb-level">' + t('stats.th_lv') + '</th><th class="lb-xp">' + t('stats.th_xp') + '</th>';
+            html += '</tr></thead><tbody>';
+            for (const p of data.leaderboard.slice(0, 25)) {
+                const rankClass = p.rank <= 3 ? ' rank-' + escapeHtml(p.rank) : '';
+                const onlineClass = p.isOnline ? ' is-online' : '';
+                const onlineDot = p.isOnline ? '<span class="online-indicator">&#9679;</span>' : '';
+                html += '<tr>';
+                html += '<td class="rank-col' + rankClass + '">#' + escapeHtml(p.rank) + '</td>';
+                html += '<td class="lb-name' + onlineClass + '">' + onlineDot + escapeHtml(p.name) + '</td>';
+                html += '<td class="lb-class">' + escapeHtml(p.className) + '</td>';
+                html += '<td class="lb-level">' + escapeHtml(p.level) + '</td>';
+                html += '<td class="lb-xp">' + formatNumber(p.experience) + '</td>';
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+        }
+
+        // PvP leaderboard
+        if (data.pvpLeaderboard && data.pvpLeaderboard.length > 0) {
+            html += '<div class="leaderboard-section pvp"><h3>' + t('stats.pvp_arena') + '</h3>';
+            html += '<table class="leaderboard-table"><thead><tr>';
+            html += '<th class="rank-col">' + t('stats.th_rank') + '</th><th>' + t('stats.th_player') + '</th><th>' + t('stats.th_class') + '</th><th class="lb-level">' + t('stats.th_lv') + '</th><th class="lb-wins">' + t('stats.th_wins') + '</th><th class="lb-losses">' + t('stats.th_losses') + '</th><th class="lb-gold">' + t('stats.th_gold_stolen') + '</th>';
+            html += '</tr></thead><tbody>';
+            for (const p of data.pvpLeaderboard) {
+                const rankClass = p.rank <= 3 ? ' rank-' + escapeHtml(p.rank) : '';
+                html += '<tr>';
+                html += '<td class="rank-col' + rankClass + '">#' + escapeHtml(p.rank) + '</td>';
+                html += '<td class="lb-name">' + escapeHtml(p.name) + '</td>';
+                html += '<td class="lb-class">' + escapeHtml(p.className) + '</td>';
+                html += '<td class="lb-level">' + escapeHtml(p.level) + '</td>';
+                html += '<td class="lb-wins">' + escapeHtml(p.wins) + '</td>';
+                html += '<td class="lb-losses">' + escapeHtml(p.losses) + '</td>';
+                html += '<td class="lb-gold">' + formatGold(p.goldStolen) + '</td>';
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+        }
+
+        // Update the upper stats area (don't touch feeds)
+        var upperEl = document.getElementById('stats-upper');
+        if (!upperEl) {
+            // First render: create the split structure
+            container.innerHTML = '<div id="stats-upper"></div><div id="stats-feeds"></div>';
+            upperEl = document.getElementById('stats-upper');
+        }
+        // Preserve scroll position so offscreen DOM changes don't jump the page
+        var scrollY = window.scrollY;
+        upperEl.innerHTML = html;
+        window.scrollTo(0, scrollY);
+
+        // Render feeds only once (they're kept alive by SSE after that)
+        if (!feedsInitialized) {
+            feedsInitialized = true;
+            renderFeeds(data);
+            connectLiveFeed();
+        }
+    }
+
+    function renderFeeds(data) {
+        var feedsEl = document.getElementById('stats-feeds');
+        if (!feedsEl) return;
+
+        var html = '<div class="feeds-row">';
+
+        // NPC world activity feed
+        html += '<div class="feed-panel npc">';
+        html += '<div class="feed-header"><h3>' + t('stats.feed_npc_title') + '</h3>';
+        html += '<span class="live-badge" id="live-badge"><span class="live-dot"></span>LIVE</span></div>';
+        html += '<p class="feed-subtitle">' + t('stats.feed_npc_subtitle') + '</p>';
+        html += '<div class="feed-scroll" id="feed-npc">';
+        if (data.npcActivities && data.npcActivities.length > 0) {
+            for (const a of data.npcActivities) {
+                html += makeFeedItem(a.message, a.time);
+            }
+        } else {
+            html += '<div class="feed-empty">' + t('stats.feed_empty_npc') + '</div>';
+        }
+        html += '</div></div>';
+
+        // Recent News feed
+        html += '<div class="feed-panel player">';
+        html += '<div class="feed-header"><h3>' + t('stats.feed_news_title') + '</h3>';
+        html += '<span class="live-badge" id="live-badge-news"><span class="live-dot"></span>LIVE</span></div>';
+        html += '<p class="feed-subtitle">' + t('stats.feed_news_subtitle') + '</p>';
+        html += '<div class="feed-scroll" id="feed-news">';
+        if (data.news && data.news.length > 0) {
+            for (const n of data.news) {
+                html += makeFeedItem(n.message, n.time);
+            }
+        } else {
+            html += '<div class="feed-empty">' + t('stats.feed_empty_news') + '</div>';
+        }
+        html += '</div></div>';
+
+        html += '</div>';
+        feedsEl.innerHTML = html;
+    }
+
+    function makeFeedItem(message, time) {
+        var c = getActivityColor(message);
+        return '<div class="feed-item">'
+             + '<span class="feed-time">' + getTimeAgo(time) + '</span>'
+             + '<span class="feed-dot" style="background:' + c + '"></span>'
+             + '<span style="color:' + c + '">' + escapeHtml(message) + '</span>'
+             + '</div>';
+    }
+
+    function renderStatCard(value, label) {
+        return '<div class="stat-card"><div class="stat-value">' + escapeHtml(value) + '</div><div class="stat-label">' + label + '</div></div>';
+    }
+
+    // --- SSE Live Feed ---
+    var feedSource = null;
+    var MAX_FEED_ITEMS = 30;
+
+    function connectLiveFeed() {
+        if (feedSource) { feedSource.close(); feedSource = null; }
+        try { feedSource = new EventSource('/api/feed'); } catch (e) { return; }
+
+        feedSource.onopen = function() {
+            var b1 = document.getElementById('live-badge');
+            var b2 = document.getElementById('live-badge-news');
+            if (b1) b1.classList.add('connected');
+            if (b2) b2.classList.add('connected');
+        };
+
+        feedSource.onmessage = function(ev) {
+            try {
+                var payload = JSON.parse(ev.data);
+                var targetId = payload.type === 'npc' ? 'feed-npc' : 'feed-news';
+                var feed = document.getElementById(targetId);
+                if (!feed || !payload.items) return;
+
+                // Preserve scroll position so feed updates don't jump the page
+                var scrollY = window.scrollY;
+
+                // Remove empty placeholder
+                var empty = feed.querySelector('.feed-empty');
+                if (empty) empty.remove();
+
+                // Prepend new items with slide-in animation
+                for (var i = payload.items.length - 1; i >= 0; i--) {
+                    var item = payload.items[i];
+                    var c = getActivityColor(item.message);
+                    var div = document.createElement('div');
+                    div.className = 'feed-item is-new is-flash';
+                    div.innerHTML = '<span class="feed-time">just now</span>'
+                        + '<span class="feed-dot" style="background:' + c + '"></span>'
+                        + '<span style="color:' + c + '">' + escapeHtml(item.message) + '</span>';
+                    feed.insertBefore(div, feed.firstChild);
+
+                    // Clear animation classes after they play
+                    (function(el) {
+                        setTimeout(function() { el.classList.remove('is-flash'); }, 100);
+                        setTimeout(function() { el.classList.remove('is-new'); }, 500);
+                    })(div);
+                }
+
+                // Trim old items
+                while (feed.children.length > MAX_FEED_ITEMS) {
+                    feed.removeChild(feed.lastChild);
+                }
+
+                // Restore scroll position
+                window.scrollTo(0, scrollY);
+            } catch (e) {}
+        };
+
+        feedSource.onerror = function() {
+            var b1 = document.getElementById('live-badge');
+            var b2 = document.getElementById('live-badge-news');
+            if (b1) b1.classList.remove('connected');
+            if (b2) b2.classList.remove('connected');
+        };
+    }
+
+    // Cached stats response -- lets loadLanguage re-render the feed after lang arrives if stats
+    // resolved first (otherwise raw `stats.*` keys show in the feed for up to ~2 minutes until
+    // the periodic re-fetch at setInterval below).
+    var _lastStatsData = null;
+
+    // v1.0 redesign: hero live-proof strip. Fed by the same /api/stats fetch;
+    // shows online-now count when anyone is on, otherwise falls back to
+    // lifetime world facts (marriages / children / kills). All labels are
+    // static data-i18n spans in the hero -- JS only fills numbers + toggles.
+    function updateHeroLive(data) {
+        try {
+            var onlineEl = document.getElementById('hl-online');
+            var worldEl = document.getElementById('hl-world');
+            var newsEl = document.getElementById('hl-news');
+            if (!onlineEl || !worldEl) return;
+            // no answer, or the server's error answer (its stats are empty): show nothing, never counts of 0
+            if (!data || data.error || !data.stats) {
+                onlineEl.hidden = true; worldEl.hidden = true;
+                if (newsEl) newsEl.hidden = true;
+                return;
+            }
+            var n = (data.online && data.online.length) || 0;
+            if (n > 0) {
+                document.getElementById('hl-online-n').textContent = n;
+                onlineEl.hidden = false; worldEl.hidden = true;
+            } else {
+                var fmt = function(x) { return typeof x === 'number' ? x.toLocaleString() : '--'; };
+                document.getElementById('hl-marr').textContent = fmt(data.stats.marriages);
+                document.getElementById('hl-kids').textContent = fmt(data.stats.children);
+                document.getElementById('hl-kills').textContent = fmt(data.stats.totalKills);
+                worldEl.hidden = false; onlineEl.hidden = true;
+            }
+            if (newsEl && data.news && data.news.length > 0 && data.news[0].message) {
+                document.getElementById('hl-news-text').textContent = data.news[0].message;
+                newsEl.hidden = false;
+            }
+        } catch (e) { /* hero strip is decoration */ }
+    }
+
+    // the stats request gives up after this long, so the board never waits forever on a hung server
+    const STATS_TIMEOUT_MS = 10000;
+    function statsRequest() {
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), STATS_TIMEOUT_MS) : null;
+        return fetch('/api/stats', ctrl ? { signal: ctrl.signal } : undefined)
+            .then(res => { if (timer) clearTimeout(timer); if (!res.ok) throw new Error('stats ' + res.status); return res.json(); },
+                  err => { if (timer) clearTimeout(timer); throw err; });
+    }
+
+    function fetchStats() {
+        statsRequest()
+            .then(data => { _lastStatsData = data; renderStats(data); updateHeroLive(data); })
+            .catch(() => {
+                updateHeroLive(null);
+                document.getElementById('stats-content').innerHTML =
+                    '<div class="stats-error">' + t('stats.server_error') + '</div>';
+            });
+    }
+
+    // Initial fetch + periodic refresh for stats/leaderboards (feeds stay live via SSE)
+    fetchStats();
+    setInterval(fetchStats, 120000); // 2 minutes (matches server cache TTL)
+
+    // Sponsors
+    function fetchSponsors() {
+        fetch('/api/sponsors')
+            .then(res => res.json())
+            .then(data => {
+                const grid = document.getElementById('sponsors-grid');
+                if (!data.sponsors || data.sponsors.length === 0) {
+                    grid.innerHTML = '<div class="sponsors-empty">' + t('sponsors.empty') + '</div>';
+                    return;
+                }
+                // Sponsor data comes from GitHub: every field is escaped, and url and
+                // avatarUrl are used only when they are https URLs (no link or image otherwise).
+                grid.innerHTML = data.sponsors.map(s => {
+                    const label = s.name || s.login;
+                    const href = safeHttpsUrl(s.url);
+                    const avatar = safeHttpsUrl(s.avatarUrl);
+                    const inner = (avatar ? `<img class="sponsor-avatar" src="${escapeHtml(avatar)}" alt="${escapeHtml(s.login)}" loading="lazy">` : '')
+                        + `<span class="sponsor-name">${escapeHtml(label)}</span>`
+                        + (s.tier ? `<span class="sponsor-tier">${escapeHtml(s.tier)}</span>` : '');
+                    return href
+                        ? `<a class="sponsor-card" href="${escapeHtml(href)}" target="_blank" rel="noopener" title="${escapeHtml(label)}">${inner}</a>`
+                        : `<span class="sponsor-card" title="${escapeHtml(label)}">${inner}</span>`;
+                }).join('');
+            })
+            .catch(() => {
+                document.getElementById('sponsors-grid').innerHTML =
+                    '<div class="sponsors-empty">' + t('sponsors.empty') + '</div>';
+            });
+    }
+    fetchSponsors();
+</script>
+<script>
+    // studio: structure s2 Steam bar, shown once the hero has scrolled out of view
+    (function () {
+        if (typeof IntersectionObserver !== 'function') return;
+        var bar = document.getElementById('steam-bar');
+        var hero = document.querySelector('.hero');
+        if (!bar || !hero) return;
+        new IntersectionObserver(function (entries) {
+            var e = entries[entries.length - 1];
+            bar.classList.toggle('is-shown', !e.isIntersecting && e.boundingClientRect.top < 0);
+        }).observe(hero);
+    })();
+</script>
+
+</body>
+</html>
