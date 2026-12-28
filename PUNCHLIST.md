@@ -5,10 +5,13 @@ does them. Live at https://usurper.pllx.group (ceu-srv, `deploy/pllx/`).
 
 ## Now
 
-- [ ] **Bug reports go to upstream.** `!` in game posts to
-  `https://usurper-reborn.net/api/bug-report` (`Scripts/Systems/BugReportSystem.cs:27`).
-  **Owner decided 2026-12-28:** save on our server and read them in an `/admin` tab.
-  [Design](docs/superpowers/specs/2026-12-28-bug-reports-design.md).
+- [ ] **Bug reports stay on our server.** Live since 2026-12-28: saved on the data volume, read in
+  `/admin` under "Bug Reports" ([design](docs/superpowers/specs/2026-12-28-bug-reports-design.md)).
+  Left to do: the owner sends one `!` report in game and sees it in the tab. Small follow-ups:
+  - a failed load closes the report you had open (`web/admin.html`, `refreshBugReports`)
+  - one unreadable file hides the whole list (`web/bug-reports.js`)
+  - a failed write can leave a `.tmp` file behind (`BugReportStore.Save`)
+  - no test pins `ReportBug` to `BugReportStore`: check it after each upstream merge
 - [x] **Create the `Oculus` character** (in-game admin). The account exists as of
   2026-12-27; owner has not yet confirmed they made it.
 - [ ] **Merge upstream 1.3.22** (14 commits behind on 2026-12-28; a trial merge had no
