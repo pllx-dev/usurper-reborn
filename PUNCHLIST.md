@@ -7,41 +7,47 @@ does them. Live at https://usurper.pllx.group (ceu-srv, `deploy/pllx/`).
 
 - [ ] **Bug reports go to upstream.** `!` in game posts to
   `https://usurper-reborn.net/api/bug-report` (`Scripts/Systems/BugReportSystem.cs:27`),
-  which forwards to upstream's Discord. Our own `web/ssh-proxy.js` already serves
-  `/api/bug-report`, so point the game at our site (SITE_URL) instead. **Owner to
-  decide** where reports end up: a pllx Discord webhook, GitHub issues on
-  `pllx-dev/usurper-reborn`, or kept on the server.
-- [ ] **Create the `Oculus` character** (in-game admin) before anyone else takes the name.
+  which forwards to upstream's Discord. Our own `web/ssh-proxy.js` serves the same
+  route, but **drops every report with a 503** unless `BUG_REPORT_WEBHOOK_URL` is set
+  (`:558`), so repointing the game alone is not enough. **Owner to decide** where
+  reports end up: saved on the server (proposed; needs code in the route), a pllx
+  Discord webhook (config only), or GitHub issues on the fork.
+- [x] **Create the `Oculus` character** (in-game admin). The account exists as of
+  2026-12-27; owner has not yet confirmed they made it.
+- [ ] **Merge upstream 1.3.22** (14 commits behind on 2026-12-28; a trial merge had no
+  conflicts). Build, run both test suites, then deploy.
 
 ## On hold (owner said hold)
 
-- [ ] **Landing page.** Preview of upstream's full page, Steam/Discord removed, at
-  `/preview` (`deploy/pllx/preview.html`). Before it replaces the main page:
-  - drop or reword the SSH/telnet block (`play.usurper-reborn.net -p 4000`, upstream's server)
-  - Wiki nav link 404s here
-  - GitHub / Sponsor / Download links point at binary-knight
-  - BBS list is upstream's third-party hosts
 - [ ] **Re-theme: Daimyo territory.** Kyoreido flavour, separate game (no Meguri
   names). Proposal: rename-only mechanics, Daimyo/tenshu/samurai, jōkamachi town,
   renamed classes and races, yōkai, kami, Kawaraban news, world reset. Awaiting
   owner's corrections, then design doc.
 
-## Bring back the old look (investigate)
+## Old look on the current site (proposed; design not written or approved)
 
-Upstream redesigned the player site on 2026-10-30/31; our backend is the
-same version as theirs, so the old pages are gone from it too.
+Upstream redesigned the player site on 2026-10-30/31. The owner prefers the old look and
+suggested keeping the newer dashboard and its features but putting the old theme on it.
 
-- [ ] **Old landing page** (before `d2a12b8c`, 2026-10-30 "Promote the woodcut and
-  iron landing page"): dark with neon accents (cyan `#00e5ff`, gold, red, pink),
-  Inter + JetBrains Mono + Press Start 2P — the same family as the admin and
-  balance panels. Restorable from `d2a12b8c^:web/index.html`.
-- [ ] **Old dashboard with the relationship network** (before `83fc61aa`,
-  2026-10-31 "Replace the dashboard with the new Observatory page"): "NPC
-  Analytics", Chart.js charts plus a D3 force-directed **Relationship Network**
-  (SVG). It read `/api/dash/npcs` and `/api/dash/summary`, which that commit
-  **deleted** from `web/ssh-proxy.js` (~240 lines). Restoring it means reviving
-  those two routes as well as the page. Option: serve it beside the new
-  Observatory (e.g. `/network`) rather than replacing it.
+- [ ] **Old theme on the landing page.** Compare `/classic` (old page, unchanged, from
+  `d2a12b8c^:web/index.html`) with `/preview` (current full page, no Steam/Discord). Both
+  have the same 18 sections. Before either replaces the main page:
+  - remove or reword the SSH/telnet block (`play.usurper-reborn.net -p 4000`, upstream's server)
+  - Wiki nav link 404s here
+  - GitHub / Sponsor / Download links and the BBS list are upstream's
+- [ ] **Old theme on the dashboard.** `web/dashboard.html` has 16 CSS variables (125 uses);
+  about 19 raw hex colours in it and `dash-observatory.js` need handling by hand. Old look:
+  near-black, cyan `#00e5ff`, amber `#ffaa00`, green `#00ff88`, glow; Press Start 2P,
+  JetBrains Mono, Inter.
+- [ ] **Relationship Network as a new tab.** Old code: `83fc61aa^:web/dashboard.html`, line
+  2018 on (D3 force layout, 2D SVG). It links marriages, teams, and allies/rivals (strength
+  over 30). `/api/dash/people` still gives names, levels, factions and teams; a feed for all
+  marriages and ally/rival links is missing (`/api/dash/ties` is top 10 only). The old
+  routes `/api/dash/npcs` and `/api/dash/summary` were deleted in `83fc61aa`.
+- [ ] **Other features the new dashboard dropped. Owner to pick.** Proposed: bring back the
+  class/race/faction/level, population and events-per-hour charts, and the NPC comparison.
+  Proposed to skip: treasury and tax, city controller, children of the realm.
+- [ ] Remove `/preview` and `/classic` once the new pages are live.
 
 ## Upstream references to replace (with the re-theme or a branding pass)
 
@@ -62,7 +68,7 @@ Text players see:
   `OnlineHostKeys.cs:21`).
 - [ ] `/play/` Discord link (`web/play/index.html:193`).
 - [ ] `web/steam.html` (12 upstream links) — remove or hide.
-- [ ] `web/index.html` (19) — only matters if we switch to the full page (see On hold).
+- [ ] `web/index.html` (19) — matters if we switch to the full page (see Old look).
 
 ## Housekeeping
 
