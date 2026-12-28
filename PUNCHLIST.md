@@ -6,12 +6,9 @@ does them. Live at https://usurper.pllx.group (ceu-srv, `deploy/pllx/`).
 ## Now
 
 - [ ] **Bug reports go to upstream.** `!` in game posts to
-  `https://usurper-reborn.net/api/bug-report` (`Scripts/Systems/BugReportSystem.cs:27`),
-  which forwards to upstream's Discord. Our own `web/ssh-proxy.js` serves the same
-  route, but **drops every report with a 503** unless `BUG_REPORT_WEBHOOK_URL` is set
-  (`:558`), so repointing the game alone is not enough. **Owner to decide** where
-  reports end up: saved on the server (proposed; needs code in the route), a pllx
-  Discord webhook (config only), or GitHub issues on the fork.
+  `https://usurper-reborn.net/api/bug-report` (`Scripts/Systems/BugReportSystem.cs:27`).
+  **Owner decided 2026-12-28:** save on our server and read them in an `/admin` tab.
+  [Design](docs/superpowers/specs/2026-12-28-bug-reports-design.md).
 - [x] **Create the `Oculus` character** (in-game admin). The account exists as of
   2026-12-27; owner has not yet confirmed they made it.
 - [ ] **Merge upstream 1.3.22** (14 commits behind on 2026-12-28; a trial merge had no
@@ -44,9 +41,9 @@ suggested keeping the newer dashboard and its features but putting the old theme
   over 30). `/api/dash/people` still gives names, levels, factions and teams; a feed for all
   marriages and ally/rival links is missing (`/api/dash/ties` is top 10 only). The old
   routes `/api/dash/npcs` and `/api/dash/summary` were deleted in `83fc61aa`.
-- [ ] **Other features the new dashboard dropped. Owner to pick.** Proposed: bring back the
+- [ ] **Other features the new dashboard dropped. Owner decided 2026-12-28:** bring back the
   class/race/faction/level, population and events-per-hour charts, and the NPC comparison.
-  Proposed to skip: treasury and tax, city controller, children of the realm.
+  Not coming back: treasury and tax, city controller, children of the realm.
 - [ ] Remove `/preview` and `/classic` once the new pages are live.
 
 ## Upstream references to replace (with the re-theme or a branding pass)
