@@ -14,6 +14,9 @@ Runs upstream's three-container stack (game, web proxy, nginx) with these change
 - **Landing page** [`index.html`](index.html): upstream's Docker page minus the placeholder
   SSH block (the stack has no SSH server).
 - **Mods.** `mods/GameData/` is mounted into the game container (see [`mods/`](../../mods/README.md)).
+- **Bug reports stay here.** `USURPER_BUG_REPORT_DIR` makes the game save in-game `!` reports to
+  `/var/usurper/bug_reports` on the data volume instead of posting them upstream. Read them in
+  `/admin`, under "Bug Reports". The volume is in the nightly host backup.
 - **Admin password** from `deploy/pllx/secrets/usurper.env` (`BALANCE_PASS=...`, mode 0600,
   gitignored). Unset, the admin dashboard stays locked.
 

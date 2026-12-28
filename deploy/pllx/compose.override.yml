@@ -20,6 +20,8 @@ services:
       - "30"
       - "--admin"
       - "${ADMIN_NAME:?set ADMIN_NAME in deploy/pllx/.env}"
+    environment:
+      - USURPER_BUG_REPORT_DIR=/var/usurper/bug_reports   # in-game `!` reports stay here, nothing goes upstream
     volumes:
       - ./mods/GameData:/opt/usurper/GameData:ro   # JSON mods, read at game startup
     mem_limit: 1g
@@ -33,6 +35,7 @@ services:
     env_file:
       - deploy/pllx/secrets/usurper.env   # BALANCE_PASS (mode 0600, gitignored)
     environment:
+      - USURPER_BUG_REPORT_DIR=/var/usurper/bug_reports   # same volume; read by the admin page
       - SITE_URL=${SITE_URL:?set SITE_URL in deploy/pllx/.env}   # also allowed as a /ws origin
       - WS_ALLOWED_ORIGINS=${WS_ALLOWED_ORIGINS:-}               # extra /ws origins, comma-separated
     volumes:

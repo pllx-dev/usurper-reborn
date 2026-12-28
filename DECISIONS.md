@@ -26,3 +26,10 @@ write our own CI.
 Upstream hard-codes the `/ws` origin allowlist to its own site, so browser play failed on ours
 with "Origin not allowed". The list moved to `web/ws-origin.js` and also admits `SITE_URL` and
 `WS_ALLOWED_ORIGINS`. Small and general: a candidate to offer upstream.
+
+## 2026-12-28 — Bug reports saved on the data volume
+
+`!` in game posted to upstream's Discord. With `USURPER_BUG_REPORT_DIR` set, the game saves the
+full report on its data volume and posts nothing; `/admin` lists the files. Chosen over the web
+proxy's `/api/bug-report` route (public, and carries a shortened report) and a database table
+(changes upstream's schema). Unset, the game behaves as upstream's does.
