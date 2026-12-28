@@ -128,10 +128,16 @@
     padding: 0.5rem 1rem; cursor: pointer; color: var(--dim);
     border-bottom: 2px solid transparent; font-size: 12px;
   }
+  button.tab { background: none; border-width: 0 0 2px; font-family: inherit; }
   .tab:hover { color: var(--text); }
   .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
   .tab-content { display: none; }
   .tab-content.active { display: block; }
+
+  /* Bug reports */
+  .bug-report { border-bottom: 1px solid var(--border); padding: 0.5rem 0; }
+  .bug-report summary { cursor: pointer; }
+  .bug-report pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.5rem; }
 
   /* Modal overlay */
   .modal-overlay {
@@ -456,14 +462,18 @@
   <!-- Recent Activity (Tabbed) -->
   <div class="section">
     <div class="tabs">
-      <div class="tab active" data-tab="logins">Recent Logins</div>
-      <div class="tab" data-tab="news">Game News</div>
+      <button type="button" class="tab active" data-tab="logins">Recent Logins</button>
+      <button type="button" class="tab" data-tab="news">Game News</button>
+      <button type="button" class="tab" data-tab="bugs">Bug Reports</button>
     </div>
     <div class="tab-content active" id="tab-logins">
       <div class="section-body" id="logins-body">Loading...</div>
     </div>
     <div class="tab-content" id="tab-news">
       <div class="section-body" id="news-body">Loading...</div>
+    </div>
+    <div class="tab-content" id="tab-bugs">
+      <div class="section-body" id="bugs-body">Loading...</div>
     </div>
   </div>
 
@@ -1343,6 +1353,39 @@ function renderNews(data) {
   </table>`;
 }
 
+// --- Bug reports (Parallax): saved by the game on this server, newest first ---
+let shownBugReports = '';
+
+function renderBugReports(data) {
+  const el = document.getElementById('bugs-body');
+  const shown = JSON.stringify(data);
+  if (shown === shownBugReports) return;
+  const open = new Set([...el.querySelectorAll('details')].filter(d => d.hasAttribute('open')).map(d => d.dataset.file));
+  shownBugReports = shown;
+  if (data.reports.length === 0) {
+    el.innerHTML = '<span style="color:var(--dim)">No bug reports</span>';
+    return;
+  }
+  const cut = data.total > data.reports.length
+    ? `<div style="color:var(--dim)">Showing ${escapeHtml(data.reports.length)} of ${escapeHtml(data.total)}</div>` : '';
+  el.innerHTML = cut + data.reports.map(r => `<details class="bug-report" data-file="${escapeHtml(r.file)}"${open.has(r.file) ? ' open' : ''}>
+      <summary>${escapeHtml(fmtTime(r.savedAt))} - ${escapeHtml(r.file)}</summary>
+      <pre>${escapeHtml(r.text)}</pre>
+    </details>`).join('');
+}
+
+async function refreshBugReports() {
+  try {
+    const data = await apiFetch('/bug-reports');
+    if (!Array.isArray(data.reports)) throw new Error(data.error || 'unexpected answer');
+    renderBugReports(data);
+  } catch (e) {
+    if (e.message === 'Session expired') return;
+    shownBugReports = '';
+    document.getElementById('bugs-body').innerHTML = `<div class="danger">Failed to load bug reports: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
 // escapeHtml comes from /escape.js. Buttons, rows and fields built from server data
 // carry their arguments in data-* attributes and run through this one listener; no
 // inline handler carries data. The closest element with data-action wins, so a
@@ -1414,6 +1457,8 @@ async function refreshAll() {
 
     // v0.60.8: refresh server settings section
     refreshServerSettings();
+
+    refreshBugReports();
 
     refreshEl.textContent = 'Updated ' + new Date().toLocaleTimeString();
   } catch (e) {

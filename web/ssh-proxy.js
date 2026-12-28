@@ -24,6 +24,7 @@ const os = require('os');
 const { wantsGmcp, createGmcpSplitter } = require('./gmcp-split');
 const { publicNpcs } = require('./dash-npcs');
 const { createObservatory, playerNameSet } = require('./dash-observatory');
+const { listBugReports } = require('./bug-reports');
 
 let bcrypt;
 try {
@@ -3280,6 +3281,9 @@ function getAdminVersion() {
   return result;
 }
 
+// Parallax: where the game saves bug reports (USURPER_BUG_REPORT_DIR in both containers)
+const BUG_REPORT_DIR = process.env.USURPER_BUG_REPORT_DIR || '/var/usurper/bug_reports';
+
 async function handleAdminRequest(req, res) {
   const url = req.url.split('?')[0];
   const method = req.method;
@@ -3400,6 +3404,17 @@ async function handleAdminRequest(req, res) {
   if (method === 'GET' && url === '/api/admin/activity') {
     const data = getAdminActivity();
     sendJson(res, 200, data);
+    return true;
+  }
+
+  // GET /api/admin/bug-reports: in-game reports saved on this server
+  if (method === 'GET' && url === '/api/admin/bug-reports') {
+    try {
+      sendJson(res, 200, listBugReports(BUG_REPORT_DIR, fs));
+    } catch (e) {
+      console.error(`[bug-report] Could not read ${BUG_REPORT_DIR}: ${e.message}`);
+      sendJson(res, 500, { error: 'Bug reports could not be read' });
+    }
     return true;
   }
 
@@ -5690,7 +5705,7 @@ function startDiscordBridge() {
 // dot (.env), a .bak copy, the package manifests, node_modules, and the server's own scripts, which no page loads.
 // scripts-server/nginx-private.conf refuses the same set when nginx serves the folder.
 const PRIVATE_FILES = new Set(['package.json', 'package-lock.json', 'ssh-proxy.js', 'gmcp-split.js', 'ws-origin.js', 'wiki-bot.js',
-  'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js']);
+  'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js', 'bug-reports.js']);
 function isPrivateWebPath(base, f) {
   const parts = path.relative(base, f).split(path.sep);
   if (parts.some((s) => s.startsWith('.') || s.endsWith('.bak'))) return true;

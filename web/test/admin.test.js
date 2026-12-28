@@ -209,3 +209,69 @@ test('admin SSL card (1.2.8): a certificate that failed validation is shown with
   assert.ok(p.el('ssl-version-body').textContent.includes('Certificate info unavailable'), 'no result at all reads as before');
   assert.ok(!p.el('ssl-version-body').textContent.includes('failed validation'));
 });
+
+// --- Bug reports (Parallax) ---
+const report = (file, text) => ({ file, savedAt: '2026-12-28T09:00:00.000Z', text });
+
+test('bug reports: file, time and text are escaped and shown as text', async () => {
+  const { h, b } = await both((p, v) => p.ctx.renderBugReports({ total: 1, reports: [{ file: v, savedAt: v, text: v }] }));
+  check(h, b, 'bugs-body', 'bug reports');
+  assert.ok(h.p.el('bugs-body').textContent.includes(HOSTILE));
+});
+
+test('bug reports: an empty list says so, and a cut list says how many there are', async () => {
+  const { p } = await page();
+  p.ctx.renderBugReports({ total: 0, reports: [] });
+  assert.match(p.el('bugs-body').textContent, /No bug reports/);
+  p.ctx.renderBugReports({ total: 5, reports: [report('b', 'two'), report('a', 'one')] });
+  assert.match(p.el('bugs-body').textContent, /Showing 2 of 5/);
+});
+
+test('bug reports: the 30 second refresh leaves an open report open', async () => {
+  const { p } = await page();
+  const body = p.el('bugs-body');
+  const open = () => body.querySelectorAll('details').filter((d) => d.hasAttribute('open')).map((d) => d.dataset.file);
+  p.ctx.renderBugReports({ total: 2, reports: [report('b', 'two'), report('a', 'one')] });
+  const first = body.querySelectorAll('details')[1];
+  first.setAttribute('open', '');
+  p.ctx.renderBugReports({ total: 2, reports: [report('b', 'two'), report('a', 'one')] });
+  assert.strictEqual(body.querySelectorAll('details')[1], first, 'the same list is not drawn again');
+  p.ctx.renderBugReports({ total: 3, reports: [report('c', 'three'), report('b', 'two'), report('a', 'one')] });
+  assert.strictEqual(body.querySelectorAll('details').length, 3);
+  assert.deepStrictEqual(open(), ['a']);
+});
+
+test('bug reports: a failed load is shown in its own tab and clears on the next good one', async () => {
+  let answer = { status: 500, body: { error: 'Bug reports could not be read' } };
+  const { p } = await page((url) => (url.includes('/bug-reports') ? answer : null));
+  await p.run('refreshBugReports()');
+  assert.match(p.el('bugs-body').textContent, /Failed to load bug reports/);
+  answer = { status: 200, body: { total: 0, reports: [] } };
+  await p.run('refreshBugReports()');
+  assert.match(p.el('bugs-body').textContent, /No bug reports/);
+});
+
+test('bug reports: loaded with the dashboard, and a stuck load does not hold up the other sections', async () => {
+  const { p } = await page((url) => {
+    if (url.includes('/bug-reports')) return new Promise(() => {});
+    if (url.includes('/overview')) return { server: { cpuLoad: [1] }, disk: {}, players: {}, webProxy: {} };
+    if (url.includes('/services')) return { services: [] };
+    if (url.includes('/database')) return { tables: {} };
+    return {};
+  });
+  await Promise.race([p.run('refreshAll()'), p.settle()]);
+  await p.settle();
+  assert.ok(p.calls.fetch.some((c) => c.url.endsWith('/bug-reports')), 'requested');
+  assert.match(p.el('last-refresh').textContent, /^Updated/);
+});
+
+test('activity tabs are buttons, so the keyboard reaches them', async () => {
+  const { p } = await page();
+  for (const [tab, body] of [['logins', 'logins-body'], ['news', 'news-body'], ['bugs', 'bugs-body']]) {
+    const el = p.doc.querySelector('[data-tab="' + tab + '"]');
+    assert.strictEqual(el.tagName, 'BUTTON', tab);
+    assert.strictEqual(el.getAttribute('type'), 'button', tab);
+    p.doc.dispatch(el, 'click');
+    assert.ok(p.el(body).parentElement.classList.contains('active'), tab + ' opens');
+  }
+});

@@ -32,7 +32,7 @@ const regexOf = (line) => {
 const DENY = [
   /\/\.(?!well-known\/)/,
   /\.bak$/,
-  /^\/(?:package(?:-lock)?\.json|ssh-proxy\.js|gmcp-split\.js|ws-origin\.js|wiki-bot\.js|wiki-search\.js|dash-npcs\.js|dash-monster-names\.js|dash-observatory\.js)$/,
+  /^\/(?:package(?:-lock)?\.json|ssh-proxy\.js|gmcp-split\.js|ws-origin\.js|wiki-bot\.js|wiki-search\.js|dash-npcs\.js|dash-monster-names\.js|dash-observatory\.js|bug-reports\.js)$/,
 ];
 const nginxRefuses = (uri) => DENY.some((r) => r.test(uri)) || uri.startsWith('/node_modules/');
 
@@ -51,7 +51,7 @@ test('the snippet is exactly four 404 rules: dot names but .well-known, .bak, th
   assert.deepEqual(RULES, [
     'location ~ /\\.(?!well-known/) { return 404; }',
     'location ~ \\.bak$ { return 404; }',
-    'location ~ ^/(?:package(?:-lock)?\\.json|ssh-proxy\\.js|gmcp-split\\.js|ws-origin\\.js|wiki-bot\\.js|wiki-search\\.js|dash-npcs\\.js|dash-monster-names\\.js|dash-observatory\\.js)$ { return 404; }',
+    'location ~ ^/(?:package(?:-lock)?\\.json|ssh-proxy\\.js|gmcp-split\\.js|ws-origin\\.js|wiki-bot\\.js|wiki-search\\.js|dash-npcs\\.js|dash-monster-names\\.js|dash-observatory\\.js|bug-reports\\.js)$ { return 404; }',
     'location ^~ /node_modules/ { return 404; }',
   ]);
 });
@@ -118,7 +118,7 @@ test('every script and json file in the web folder is either loaded by a page or
 
 const PRIVATE_URLS = ['/.env', '/.env.bak', '/.git/config', '/account/.env', '/lang/.hidden.json', '/ssh-proxy.js',
   '/ssh-proxy.js.bak', '/index.html.bak', '/package.json', '/package-lock.json', '/gmcp-split.js', '/wiki-bot.js',
-  '/wiki-search.js', '/dash-npcs.js', '/dash-monster-names.js', '/dash-observatory.js', '/node_modules/ws/package.json',
+  '/wiki-search.js', '/dash-npcs.js', '/dash-monster-names.js', '/dash-observatory.js', '/bug-reports.js', '/node_modules/ws/package.json',
   '/node_modules/ws/index.js'];
 
 test('nginx refuses every private path and serves every page and asset', () => {
