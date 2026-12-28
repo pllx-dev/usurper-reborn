@@ -4,14 +4,14 @@
 
 ## Intent
 
-`!` in game posts to upstream's Discord. Reports about our server should reach us, and
-recent server log lines should not leave it.
+`!` in game posts to upstream's Discord. Reports about our server should reach us.
 
 ## Today
 
 `BugReportSystem` already writes a full report to `bug_reports/` beside the executable. In
 Docker that is inside the container, so a rebuild deletes it. It then posts a shortened copy
-to `usurper-reborn.net`.
+to `usurper-reborn.net`. The report's "recent debug log" part is empty on our server: we run
+with `--log-stdout`, which bypasses the log file it reads.
 
 ## Design
 
@@ -34,4 +34,5 @@ to `usurper-reborn.net`.
 
 ## Not included
 
-Email or Discord alerts; marking reports as resolved.
+Email or Discord alerts; marking reports as resolved; a per-player limit (upstream's web route
+allows 20 an hour; the local save has never had one); adding log lines to the report.
