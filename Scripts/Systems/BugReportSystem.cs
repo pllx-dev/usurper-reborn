@@ -14,6 +14,7 @@ using UsurperRemake.Systems;
 /// - All users: saves locally + POSTs to the server-side bug-report proxy at
 ///   usurper-reborn.net/api/bug-report, which forwards to the real Discord webhook
 ///   server-side. The real webhook URL is never shipped to clients.
+/// - A server that sets USURPER_BUG_REPORT_DIR keeps its reports: see BugReportStore.
 /// </summary>
 public static class BugReportSystem
 {
@@ -88,20 +89,24 @@ public static class BugReportSystem
         // Collect diagnostic info
         var diagnostics = CollectDiagnostics(player);
 
-        // Always save locally
-        string localPath = SaveReportLocally(description, diagnostics);
-
-        // Post to Discord webhook
-        bool discordSent = await PostToDiscord(description, diagnostics);
+        // Save the report, and post it unless this server keeps its own
+        var result = await BugReportStore.Deliver(
+            BugReportStore.ServerDir(Environment.GetEnvironmentVariable(BugReportStore.DirVariable)),
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bug_reports"),
+            diagnostics.PlayerName,
+            BuildReportText(description, diagnostics),
+            DateTime.Now,
+            () => PostToDiscord(description, diagnostics));
+        bool savedBesideGame = result.Path != null && !result.ServerSide;
 
         // Show results
         terminal.WriteLine("");
-        if (localPath != null)
+        if (savedBesideGame)
         {
             terminal.WriteLine(Loc.Get("bug_report.saved_locally"), "green");
         }
 
-        if (discordSent)
+        if (result.Sent)
         {
             terminal.SetColor("bright_green");
             terminal.WriteLine(Loc.Get("bug_report.sent_success"));
@@ -110,7 +115,7 @@ public static class BugReportSystem
         {
             terminal.SetColor("yellow");
             terminal.WriteLine(Loc.Get("bug_report.send_failed"));
-            if (localPath != null)
+            if (savedBesideGame)
             {
                 terminal.WriteLine(Loc.Get("bug_report.saved_sysop_forward"));
             }
@@ -124,61 +129,43 @@ public static class BugReportSystem
     }
 
     /// <summary>
-    /// Save the bug report to a local file in the bug_reports/ directory.
+    /// The text of the saved report.
     /// </summary>
-    private static string SaveReportLocally(string description, DiagnosticInfo info)
+    private static string BuildReportText(string description, DiagnosticInfo info)
     {
-        try
+        var sb = new StringBuilder();
+        sb.AppendLine("=== USURPER REBORN BUG REPORT ===");
+        sb.AppendLine($"Date: {info.Timestamp}");
+        sb.AppendLine($"Version: {info.GameVersion} ({info.VersionName})");
+        sb.AppendLine($"Platform: {info.Platform}");
+        sb.AppendLine($"Build: {(GetBuildTypeString(info))}");
+        if (info.IsBBSDoor)
         {
-            var reportsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bug_reports");
-            Directory.CreateDirectory(reportsDir);
-
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            var playerName = info.PlayerName?.Replace(" ", "_") ?? "unknown";
-            var filename = $"bug_{timestamp}_{playerName}.txt";
-            var filepath = Path.Combine(reportsDir, filename);
-
-            var sb = new StringBuilder();
-            sb.AppendLine("=== USURPER REBORN BUG REPORT ===");
-            sb.AppendLine($"Date: {info.Timestamp}");
-            sb.AppendLine($"Version: {info.GameVersion} ({info.VersionName})");
-            sb.AppendLine($"Platform: {info.Platform}");
-            sb.AppendLine($"Build: {(GetBuildTypeString(info))}");
-            if (info.IsBBSDoor)
-            {
-                sb.AppendLine($"BBS: {info.BBSName}");
-            }
-            sb.AppendLine();
-            sb.AppendLine("=== DESCRIPTION ===");
-            sb.AppendLine(description);
-            sb.AppendLine();
-            if (info.PlayerLevel > 0)
-            {
-                sb.AppendLine("=== CHARACTER ===");
-                sb.AppendLine($"Name: {info.PlayerName}");
-                sb.AppendLine($"Level {info.PlayerLevel} {info.PlayerRace} {info.PlayerClass}");
-                sb.AppendLine($"HP: {info.CurrentHP}/{info.MaxHP}");
-                sb.AppendLine($"Location: {info.CurrentLocation}");
-                if (info.DungeonFloor > 0)
-                    sb.AppendLine($"Dungeon Floor: {info.DungeonFloor}");
-                sb.AppendLine($"Play Time: {info.TotalPlayTime}");
-                sb.AppendLine();
-            }
-            if (!string.IsNullOrEmpty(info.RecentLogEntries))
-            {
-                sb.AppendLine("=== RECENT DEBUG LOG ===");
-                sb.AppendLine(info.RecentLogEntries);
-            }
-
-            File.WriteAllText(filepath, sb.ToString());
-            DebugLogger.Instance?.LogInfo("BUG_REPORT", $"Bug report saved to {filepath}");
-            return filepath;
+            sb.AppendLine($"BBS: {info.BBSName}");
         }
-        catch (Exception ex)
+        sb.AppendLine();
+        sb.AppendLine("=== DESCRIPTION ===");
+        sb.AppendLine(description);
+        sb.AppendLine();
+        if (info.PlayerLevel > 0)
         {
-            DebugLogger.Instance?.LogError("BUG_REPORT", $"Failed to save bug report locally: {ex.Message}");
-            return null;
+            sb.AppendLine("=== CHARACTER ===");
+            sb.AppendLine($"Name: {info.PlayerName}");
+            sb.AppendLine($"Level {info.PlayerLevel} {info.PlayerRace} {info.PlayerClass}");
+            sb.AppendLine($"HP: {info.CurrentHP}/{info.MaxHP}");
+            sb.AppendLine($"Location: {info.CurrentLocation}");
+            if (info.DungeonFloor > 0)
+                sb.AppendLine($"Dungeon Floor: {info.DungeonFloor}");
+            sb.AppendLine($"Play Time: {info.TotalPlayTime}");
+            sb.AppendLine();
         }
+        if (!string.IsNullOrEmpty(info.RecentLogEntries))
+        {
+            sb.AppendLine("=== RECENT DEBUG LOG ===");
+            sb.AppendLine(info.RecentLogEntries);
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>
