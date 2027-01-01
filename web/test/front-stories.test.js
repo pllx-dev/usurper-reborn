@@ -82,6 +82,12 @@ test('a bad day shows the latest five events', () => {
   assert.deepEqual(build(day).lead.lines.map((l) => l.at), [20, 15, 10, 5, 1].map(iso));
 });
 
+test('a bad day does not open with a return from the dead', () => {
+  const day = [E('returned', 50, { who: 'K' }), E('killed', 40, { victim: 'K', killer: 'Z' }), E('returned', 30, { who: 'K' }), E('killed', 20, { victim: 'K', killer: 'Y' })];
+  assert.deepEqual(build(day).lead.lines.map((l) => l.text), ['Killed by Z', 'Back from the dead', 'Killed by Y']);
+  assert.equal(build(day.slice(0, 3)).lead.kind, 'killed', 'one death with a return either side is no bad day');
+});
+
 test('killing three people is not the killer\'s bad day', () => {
   const r = build(['A', 'B', 'C'].map((v, i) => E('killed', i + 1, { victim: v, killer: 'Zoltar' })));
   assert.ok(all(r).every((s) => s.kind === 'killed'));

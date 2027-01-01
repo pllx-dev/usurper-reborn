@@ -16,6 +16,7 @@
     ],
     "adTitle": "Wanted: one mutineer",
     "adText": "{title} {ruler} has held the {throne} for {reign}. No experience needed.",
+    "adTextPlain": "No experience needed.",
     "adTextEmpty": "The {throne} is empty. No experience needed.",
     "adButton": "Board the station",
     "adNote": "Plays free in your browser",

@@ -20,6 +20,7 @@ const DEFAULT_SETTING = {
     ],
     adTitle: "Wanted: one usurper",
     adText: "{title} {ruler} has held the {throne} for {reign}. No experience needed.",
+    adTextPlain: "No experience needed.",
     adTextEmpty: "The {throne} is empty. No experience needed.",
     adButton: "Apply in person",
     adNote: "Plays free in your browser",

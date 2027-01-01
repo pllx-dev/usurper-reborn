@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- Filled in by web/front-page.js. Words and colours come from the setting file, not from here. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{headline}} | {{paper}}</title>
+  <meta name="description" content="{{about}}">
+  <meta name="theme-color" content="{{background}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{paper}}">
+  <meta property="og:title" content="{{headline}}">
+  <meta property="og:description" content="{{about}}">
+  <meta property="og:url" content="{{url}}">
+  <link rel="icon" href="{{icon}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="{{fonts}}">
+  <style>{{theme}}</style>
+  <link rel="stylesheet" href="/front/front.css?v={{version}}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the news</a>
+  <div class="paper">
+    <header>
+      <div class="mast">
+        <h1 class="display">{{paper}}</h1>
+        <p>{{strap}}</p>
+      </div>
+      <div class="bar">
+        <span><b id="bar-town"></b> <span id="bar-date"></span></span>
+        <span id="bar-ruler"></span>
+        <span id="bar-alive"></span>
+        <a class="play-link" href="/play/">{{play}}</a>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript><p class="plain">The news needs JavaScript. <a href="/play/">{{play}}</a></p></noscript>
+      <section class="front">
+        <div class="lead" id="lead">
+          <h2 class="display" id="lead-headline"></h2>
+          <div class="picture" id="lead-art"></div>
+          <div class="telling" id="lead-telling">
+            <time id="lead-time"></time>
+            <p id="lead-body"></p>
+          </div>
+        </div>
+        <aside class="wanted">
+          <h2 class="display" id="ad-title"></h2>
+          <p id="ad-text"></p>
+          <a class="button" id="ad-button" href="/play/"></a>
+          <small id="ad-note"></small>
+        </aside>
+        <ol class="lines" id="lead-lines"></ol>
+      </section>
+      <section class="stories" id="stories" aria-label="More stories"></section>
+      <div class="below">
+        <section id="day-box">
+          <h2 class="display">The last 24 hours</h2>
+          <p class="tally" id="day"></p>
+          <p><a class="more" href="/dashboard">Watch it live</a></p>
+        </section>
+        <section id="just-in-box">
+          <h2 class="display">Just in</h2>
+          <ol class="lines" id="just-in"></ol>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <a href="/dashboard">The Observatory</a>
+      <a href="https://github.com/pllx-dev/usurper-reborn">Source code</a>
+      <a href="https://github.com/binary-knight/usurper-reborn">Built on Usurper Reborn</a>
+      <span>After Jakob Dangarden’s Usurper (1993)</span>
+    </footer>
+  </div>
+  <script type="application/json" id="edition">{{data}}</script>
+  <script src="/front/front.js?v={{version}}"></script>
+</body>
+</html>

@@ -78,6 +78,8 @@ const BAD = new Set(['killed', 'gone', 'struck', 'jailed']);
 function badDays(events) {
   const mine = events.filter((e) => BAD.has(e.type) || e.type === 'returned' || e.type === 'desecrated');
   return group(mine, (e) => e.victim || e.who)
+    // a return from a death nobody saw here is no beginning
+    .map((list) => { const start = list.findIndex((e) => e.type !== 'returned'); return start < 0 ? [] : list.slice(start); })
     .filter((list) => list.length >= 3 && list.some((e) => BAD.has(e.type)))
     .map((list) => {
       const shown = list.slice(-MAX_LINES);
@@ -206,4 +208,4 @@ function buildStories(events, words, lines, now) {
   return { lead: stories[0] || null, stories: stories.slice(1), justIn };
 }
 
-module.exports = { buildStories, DEFAULT_LINES, duration, times, numberWord, plural };
+module.exports = { buildStories, DEFAULT_LINES, duration, times, plural, fill };

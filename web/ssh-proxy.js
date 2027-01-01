@@ -25,6 +25,7 @@ const { wantsGmcp, createGmcpSplitter } = require('./gmcp-split');
 const { publicNpcs } = require('./dash-npcs');
 const { createObservatory, playerNameSet } = require('./dash-observatory');
 const { listBugReports } = require('./bug-reports');
+const { openFrontPage } = require('./front-page');
 
 let bcrypt;
 try {
@@ -4995,7 +4996,16 @@ const accountMail = createAccountMail({
 accountMail.start();
 
 // --- HTTP Handler ---
+// Parallax: the newspaper front page, on with FRONT_PAGE=paper (null otherwise)
+const frontPage = openFrontPage(process.env, {
+  getEvents: getDashEvents,
+  getRealm: dashObservatory.realm,
+  getHistory: () => dashHistory.rows(24),
+});
+
 function handleHttpRequest(req, res) {
+  if (frontPage && frontPage.handle(req, res)) return;
+
   // 1.2.7: opt-in telemetry from copies of the game. First, so no header of another route
   // (CORS above all) can reach its replies; handle() never rejects.
   if (req.url && isTelemetryUrl(req.url)) {
@@ -5705,7 +5715,7 @@ function startDiscordBridge() {
 // dot (.env), a .bak copy, the package manifests, node_modules, and the server's own scripts, which no page loads.
 // scripts-server/nginx-private.conf refuses the same set when nginx serves the folder.
 const PRIVATE_FILES = new Set(['package.json', 'package-lock.json', 'ssh-proxy.js', 'gmcp-split.js', 'ws-origin.js', 'wiki-bot.js',
-  'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js', 'bug-reports.js', 'front-recognise.js', 'front-stories.js', 'front-setting.js']);
+  'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js', 'bug-reports.js', 'front-recognise.js', 'front-stories.js', 'front-setting.js', 'front-page.js']);
 function isPrivateWebPath(base, f) {
   const parts = path.relative(base, f).split(path.sep);
   if (parts.some((s) => s.startsWith('.') || s.endsWith('.bak'))) return true;
