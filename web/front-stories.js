@@ -48,7 +48,8 @@ const plural = (n, unit) => `${numberWord(n)} ${unit}${n === 1 ? '' : 's'}`;
 function duration(ms) {
   const minutes = Math.floor(ms / MINUTE);
   if (minutes < 1) return 'moments';
-  return minutes < 60 ? plural(minutes, 'minute') : plural(Math.floor(minutes / 60), 'hour');
+  if (minutes === 60) return 'one hour';
+  return minutes < 120 ? plural(minutes, 'minute') : plural(Math.round(minutes / 60), 'hour');
 }
 const times = (n) => (n === 2 ? 'twice' : `${numberWord(n)} times`);
 const amount = (gold) => Number(String(gold).replace(/,/g, '')) || 0;

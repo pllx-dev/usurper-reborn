@@ -163,7 +163,7 @@ test('a name that looks like a placeholder stays a name', () => {
 test('durations and counts in words', () => {
   const m = 60000;
   assert.deepEqual([0, 59000, m, 9 * m, 12.9 * m, 13 * m, 60 * m, 119 * m, 120 * m, 13 * 60 * m].map(duration),
-    ['moments', 'moments', 'one minute', 'nine minutes', 'twelve minutes', '13 minutes', 'one hour', 'one hour', 'two hours', '13 hours']);
+    ['moments', 'moments', 'one minute', 'nine minutes', 'twelve minutes', '13 minutes', 'one hour', '119 minutes', 'two hours', '13 hours']);
   assert.deepEqual([2, 3, 12, 13].map(times), ['twice', 'three times', 'twelve times', '13 times']);
 });
 
