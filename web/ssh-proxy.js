@@ -5705,7 +5705,7 @@ function startDiscordBridge() {
 // dot (.env), a .bak copy, the package manifests, node_modules, and the server's own scripts, which no page loads.
 // scripts-server/nginx-private.conf refuses the same set when nginx serves the folder.
 const PRIVATE_FILES = new Set(['package.json', 'package-lock.json', 'ssh-proxy.js', 'gmcp-split.js', 'ws-origin.js', 'wiki-bot.js',
-  'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js', 'bug-reports.js', 'front-recognise.js', 'front-stories.js']);
+  'wiki-search.js', 'dash-npcs.js', 'dash-monster-names.js', 'dash-observatory.js', 'bug-reports.js', 'front-recognise.js', 'front-stories.js', 'front-setting.js']);
 function isPrivateWebPath(base, f) {
   const parts = path.relative(base, f).split(path.sep);
   if (parts.some((s) => s.startsWith('.') || s.endsWith('.bak'))) return true;

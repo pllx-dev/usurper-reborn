@@ -1,0 +1,67 @@
+{
+  "words": {
+    "paper": "The Usurper",
+    "strap": "All the news of a town that never sleeps, as it happens",
+    "town": "Dorashire",
+    "titles": {
+      "King": "King",
+      "Queen": "Queen"
+    },
+    "throne": "throne",
+    "crowd": "townsfolk",
+    "coin": "gold",
+    "mourn": "The realm mourns.",
+    "noArticle": [
+      "Main Street"
+    ],
+    "adTitle": "Wanted: one usurper",
+    "adText": "{title} {ruler} has held the {throne} for {reign}. No experience needed.",
+    "adTextEmpty": "The {throne} is empty. No experience needed.",
+    "adButton": "Apply in person",
+    "adNote": "Plays free in your browser",
+    "play": "Play",
+    "quiet": "All quiet in {town}",
+    "quietText": "Nobody has died, married or seized the {throne} lately.",
+    "delayed": "News is delayed",
+    "delayedText": "The presses have stopped. The town hasn’t.",
+    "nobody": "Nobody was playing. They did this on their own."
+  },
+  "colors": {
+    "bg": "#0a0a0f",
+    "panel": "#12121a",
+    "line": "#33334a",
+    "text": "#e6e6ec",
+    "dim": "#a0a0b4",
+    "one": "#00e5ff",
+    "two": "#ffaa00",
+    "onOne": "#061015",
+    "grass": "#00ff88"
+  },
+  "fonts": {
+    "display": {
+      "name": "Press Start 2P",
+      "weights": [
+        400
+      ],
+      "scale": 1,
+      "leading": 1.45
+    },
+    "body": {
+      "name": "Inter",
+      "weights": [
+        400,
+        600,
+        700
+      ]
+    },
+    "mono": {
+      "name": "JetBrains Mono",
+      "weights": [
+        400,
+        700
+      ]
+    }
+  },
+  "glow": true,
+  "scanlines": true
+}

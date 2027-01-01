@@ -1,0 +1,67 @@
+{
+  "words": {
+    "paper": "Halcyon Ring Bulletin",
+    "strap": "All the news of a station that never sleeps, as it happens",
+    "town": "Halcyon Ring",
+    "titles": {
+      "King": "Commander",
+      "Queen": "Commander"
+    },
+    "throne": "command chair",
+    "crowd": "crew",
+    "coin": "credits",
+    "mourn": "The ring mourns.",
+    "noArticle": [
+      "Main Street"
+    ],
+    "adTitle": "Wanted: one mutineer",
+    "adText": "{title} {ruler} has held the {throne} for {reign}. No experience needed.",
+    "adTextEmpty": "The {throne} is empty. No experience needed.",
+    "adButton": "Board the station",
+    "adNote": "Plays free in your browser",
+    "play": "Play",
+    "quiet": "All quiet in {town}",
+    "quietText": "Nobody has died, married or seized the {throne} lately.",
+    "delayed": "News is delayed",
+    "delayedText": "The bulletin is delayed. The station is still here.",
+    "nobody": "Nobody was playing. They did this on their own."
+  },
+  "colors": {
+    "bg": "#d5e2e0",
+    "panel": "#e6efed",
+    "line": "#7f9a9c",
+    "text": "#0c2530",
+    "dim": "#3d5660",
+    "one": "#0b4f6c",
+    "two": "#b3261e",
+    "onOne": "#f2f8f7",
+    "grass": "#14633f"
+  },
+  "fonts": {
+    "display": {
+      "name": "Saira Condensed",
+      "weights": [
+        700,
+        800
+      ],
+      "scale": 1.75,
+      "leading": 1.04
+    },
+    "body": {
+      "name": "Saira",
+      "weights": [
+        400,
+        600
+      ]
+    },
+    "mono": {
+      "name": "JetBrains Mono",
+      "weights": [
+        400,
+        700
+      ]
+    }
+  },
+  "glow": false,
+  "scanlines": false
+}
