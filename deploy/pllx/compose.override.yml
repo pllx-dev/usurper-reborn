@@ -38,10 +38,12 @@ services:
       - USURPER_BUG_REPORT_DIR=/var/usurper/bug_reports   # same volume; read by the admin page
       - SITE_URL=${SITE_URL:?set SITE_URL in deploy/pllx/.env}   # also allowed as a /ws origin
       - WS_ALLOWED_ORIGINS=${WS_ALLOWED_ORIGINS:-}               # extra /ws origins, comma-separated
+      - FRONT_PAGE=paper   # the newspaper front page; remove this line for the plain index.html below
     volumes:
       - ./deploy/pllx/index.html:/opt/usurper/web/index.html:ro
-      - ./deploy/pllx/preview.html:/opt/usurper/web/preview.html:ro
-      - ./deploy/pllx/classic.html:/opt/usurper/web/classic.html:ro
+      # Folders, not files: a restart then sees what git pull changed. Both are outside the served web/ folder.
+      - ./mods:/opt/usurper/mods:ro                   # setting.json: the front page's words and look
+      - ./Localization:/opt/usurper/Localization:ro   # en.json: how the front page reads the news
       - ./deploy/pllx/sqlite-backup.js:/opt/usurper/sqlite-backup.js:ro   # outside the served web/ folder
     labels:
       # Meridian vpsc-backup runs this before each snapshot and keeps stdout as the dump.

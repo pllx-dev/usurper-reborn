@@ -11,8 +11,11 @@ Runs upstream's three-container stack (game, web proxy, nginx) with these change
 - **Browser play from our own domain.** Upstream's `/ws` accepted only `usurper-reborn.net`
   and `localhost`; [`web/ws-origin.js`](../../web/ws-origin.js) also admits `SITE_URL` and
   `WS_ALLOWED_ORIGINS`.
-- **Landing page** [`index.html`](index.html): upstream's Docker page minus the placeholder
-  SSH block (the stack has no SSH server).
+- **Front page.** `FRONT_PAGE=paper` makes `/` a newspaper written from the live world's news
+  ([design](../../docs/superpowers/specs/2026-12-31-front-page-design.md)). Its words, colours and
+  typefaces are in [`mods/setting.json`](../../mods/setting.json); mistakes in it are named in the web
+  log and fall back to the built-in value. Without the flag `/` is [`index.html`](index.html),
+  upstream's Docker page minus the placeholder SSH block.
 - **Mods.** `mods/GameData/` is mounted into the game container (see [`mods/`](../../mods/README.md)).
 - **Bug reports stay here.** `USURPER_BUG_REPORT_DIR` makes the game save in-game `!` reports to
   `/var/usurper/bug_reports` on the data volume instead of posting them upstream. Read them in
@@ -39,6 +42,7 @@ deploy/pllx/compose.sh ps
 deploy/pllx/compose.sh logs -f usurper-game
 git pull && deploy/pllx/compose.sh up -d --build        # ship code changes
 deploy/pllx/compose.sh restart usurper-game             # ship mods/GameData changes only
+deploy/pllx/compose.sh restart usurper-web              # ship mods/setting.json changes only
 ```
 
 **Automatic backup.** `usurper-web` carries the label `vpsc.backup.dump`; Meridian's nightly
