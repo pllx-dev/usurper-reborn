@@ -1,6 +1,6 @@
 # Front page: a newspaper written by the world
 
-Status: draft, waiting for the owner's approval. Mockups:
+Status: approved by the owner on 2026-12-31. Mockups:
 [`../mockups/2026-12-31-front-page.html`](../mockups/2026-12-31-front-page.html) (open it in a browser).
 
 ## Why
@@ -75,6 +75,8 @@ Same layout as mockup 1, top to bottom:
 Changes from the mockup:
 - "The last one didn't last either" goes. The page has no record of earlier rulers to back it up.
 - "Nobody was playing" shows only when the hourly records say nobody was online for the whole 24 hours.
+- "Bad evening" becomes "A bad day for...", and headlines say "after nine minutes" instead of giving clock times:
+  the server does not know the reader's time zone, and link previews have none.
 - The link reads "Watch the town live" until stage 2 adds the map.
 
 States:

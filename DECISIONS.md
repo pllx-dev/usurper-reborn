@@ -41,5 +41,5 @@ into the game, built in that order. The owner chose this over putting all three 
 each setting pick one; those options and the mockups are kept in
 `docs/superpowers/specs/2026-12-31-front-page-design.md` and `docs/superpowers/mockups/`.
 
-The site must work for any setting the engine runs. Design, not yet approved: words and look come from one
-setting file, and news is recognised from the game's own language file.
+The site must work for any setting the engine runs. Words and look come from one setting
+file, and news is recognised from the game's own language file.
