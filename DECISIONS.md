@@ -43,3 +43,6 @@ each setting pick one; those options and the mockups are kept in
 
 The site must work for any setting the engine runs. Words and look come from one setting
 file, and news is recognised from the game's own language file.
+
+Stage 1 went live on 2026-12-31 (`FRONT_PAGE=paper`). The page states only what the news items and counters can back up,
+so it never calls the throne empty and never says nobody played: the data cannot tell.

@@ -24,11 +24,11 @@ does them. Live at https://usurper.pllx.group (ceu-srv, `deploy/pllx/`).
   renamed classes and races, yōkai, kami, Kawaraban news, world reset. Awaiting
   owner's corrections, then design doc.
 
-## Front page and dashboard (stage 1 design approved 2026-12-31)
+## Front page and dashboard (stage 1 of 3 live)
 
-- [ ] **Stage 1: setting file and broadsheet front page** ([design](docs/superpowers/specs/2026-12-31-front-page-design.md),
-  [plan](docs/superpowers/plans/2026-12-31-front-page.md)).
-  Replaces "Old theme on the landing page" below.
+- [x] **Stage 1: setting file and broadsheet front page.** Live since 2026-12-31
+  ([design](docs/superpowers/specs/2026-12-31-front-page-design.md), [plan](docs/superpowers/plans/2026-12-31-front-page.md)).
+  Not checked: whether Safari keeps the reader's place when a story above changes (Chrome does).
 - [ ] **Stage 2: dashboard** in the same look: newsroom wire, network map, charts, NPC comparison.
 - [ ] **Stage 3: town crier** door into the game.
 
@@ -37,12 +37,7 @@ does them. Live at https://usurper.pllx.group (ceu-srv, `deploy/pllx/`).
 Upstream redesigned the player site on 2026-10-30/31. The owner prefers the old look and
 suggested keeping the newer dashboard and its features but putting the old theme on it.
 
-- [ ] **Old theme on the landing page.** Compare `/classic` (old page, unchanged, from
-  `d2a12b8c^:web/index.html`) with `/preview` (current full page, no Steam/Discord). Both
-  have the same 18 sections. Before either replaces the main page:
-  - remove or reword the SSH/telnet block (`play.usurper-reborn.net -p 4000`, upstream's server)
-  - Wiki nav link 404s here
-  - GitHub / Sponsor / Download links and the BBS list are upstream's
+- [x] **Old theme on the landing page.** Done by stage 1. The old pages are kept in `docs/superpowers/mockups/`.
 - [ ] **Old theme on the dashboard.** `web/dashboard.html` has 16 CSS variables (125 uses);
   about 19 raw hex colours in it and `dash-observatory.js` need handling by hand. Old look:
   near-black, cyan `#00e5ff`, amber `#ffaa00`, green `#00ff88`, glow; Press Start 2P,
@@ -55,7 +50,7 @@ suggested keeping the newer dashboard and its features but putting the old theme
 - [ ] **Other features the new dashboard dropped. Owner decided 2026-12-28:** bring back the
   class/race/faction/level, population and events-per-hour charts, and the NPC comparison.
   Not coming back: treasury and tax, city controller, children of the realm.
-- [ ] Remove `/preview` and `/classic` once the new pages are live.
+- [x] Remove `/preview` and `/classic`. Done 2026-12-31.
 
 ## Upstream references to replace (with the re-theme or a branding pass)
 
@@ -76,7 +71,6 @@ Text players see:
   `OnlineHostKeys.cs:21`).
 - [ ] `/play/` Discord link (`web/play/index.html:193`).
 - [ ] `web/steam.html` (12 upstream links) — remove or hide.
-- [ ] `web/index.html` (19) — matters if we switch to the full page (see Old look).
 
 ## Housekeeping
 
