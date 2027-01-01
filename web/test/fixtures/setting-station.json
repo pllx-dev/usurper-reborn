@@ -17,15 +17,14 @@
     "adTitle": "Wanted: one mutineer",
     "adText": "{title} {ruler} has held the {throne} for {reign}. No experience needed.",
     "adTextPlain": "No experience needed.",
-    "adTextEmpty": "The {throne} is empty. No experience needed.",
     "adButton": "Board the station",
     "adNote": "Plays free in your browser",
     "play": "Play",
-    "quiet": "All quiet in {town}",
-    "quietText": "Nobody has died, married or seized the {throne} lately.",
+    "quiet": "A slow news day in {town}",
+    "quietText": "Nothing has made the front page lately.",
     "delayed": "News is delayed",
     "delayedText": "The bulletin is delayed. The station is still here.",
-    "nobody": "Nobody was playing. They did this on their own."
+    "nobody": "No players at any hourly count. This station runs itself."
   },
   "colors": {
     "bg": "#d5e2e0",

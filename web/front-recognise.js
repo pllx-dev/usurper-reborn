@@ -5,21 +5,21 @@
 // players choose names, and a name such as "Ann and Bo" must not put words in someone's mouth. Anything else
 // has type null and is only ever shown as plain text.
 
-// type, language key, and the slot each placeholder {0}, {1}, ... fills
+// type, language key, the slot each placeholder {0}, {1}, ... fills, and the symbol the game writes before it, if any
 const TEMPLATES = [
-  ['gone', 'worldsim.news_permadeath', ['victim', 'killer']],
-  ['killed', 'news.death', ['victim', 'killer', 'place']],
-  ['killed', 'street_encounter.news.murdered', ['killer', 'victim']],
-  ['oldAge', 'worldsim.news_natural_death', ['who', 'age']],
-  ['oldAge', 'news.natural_death', ['who', 'race', 'age']],
+  ['gone', 'worldsim.news_permadeath', ['victim', 'killer'], '☠'],
+  ['killed', 'news.death', ['victim', 'killer', 'place'], '†'],
+  ['killed', 'street_encounter.news.murdered', ['killer', 'victim'], '☠'],
+  ['oldAge', 'worldsim.news_natural_death', ['who', 'age'], '⚱'],
+  ['oldAge', 'news.natural_death', ['who', 'race', 'age'], '⚱'],
   ['returned', 'worldsim.news_respawned', ['who']],
   ['struck', 'worldsim.news_divine_wrath', ['who']],
   ['desecrated', 'worldsim.news_desecrated', ['who']],
   ['jailed', 'challenge.news_imprisoned', ['who', 'days']],
   ['married', 'npc_behavior.news_wedding', ['a', 'b']],
   ['married', 'dialogue.news_married', ['a', 'b']],
-  ['married', 'news.marriage', ['a', 'b', 'place']],
-  ['divorced', 'news.divorce', ['a', 'b']],
+  ['married', 'news.marriage', ['a', 'b', 'place'], '♥'],
+  ['divorced', 'news.divorce', ['a', 'b'], '✗'],
   ['newRuler', 'challenge.news_new_monarch', ['title', 'who']],
   ['newRuler', 'challenge.news_heir_claims', ['heir', 'title', 'who']],
   ['newRuler', 'challenge.news_empty_throne', ['claimant', 'title', 'who']],
@@ -41,9 +41,6 @@ const TITLE_KEYS = ['castle.king', 'castle.queen'];
 const STORY_KEYS = Object.freeze([...TEMPLATES.map((t) => t[1]), GOSSIP_KEY, ...TITLE_KEYS]);
 
 const MAX_LENGTH = 600;
-// The symbol the game puts before some messages (a dagger, a heart, ...): a first word without letters,
-// digits, quotes, brackets or money.
-const SYMBOL = /^[^\p{L}\p{N}'"()[\]$\s]+ /u;
 const DIGITS = /^\d[\d,]*$/;
 const SLOT_RULE = {
   age: (v) => DIGITS.test(v), days: (v) => DIGITS.test(v), gold: (v) => DIGITS.test(v),
@@ -56,7 +53,8 @@ function compile(template, slots, rules) {
   const literals = parts.filter((p, i) => i % 2 === 0);
   const names = parts.filter((p, i) => i % 2 === 1).map((n) => slots[Number(n)]);
   const weight = literals.join('').length;
-  if (!names.length || names.some((n) => !n) || weight < 4) return null;
+  // names with nothing between them cannot be told apart (and would leave the walk below nothing to look for)
+  if (!names.length || names.some((n) => !n) || weight < 4 || literals.slice(1, -1).includes('')) return null;
 
   function match(message) {
     if (!message.startsWith(literals[0])) return null;
@@ -96,20 +94,22 @@ function createRecogniser(language) {
   const titles = TITLE_KEYS.map(text).filter(Boolean);
   const rules = { ...SLOT_RULE, title: (v) => titles.includes(v) };
   const patterns = TEMPLATES
-    .map(([type, key, slots]) => ({ type, pattern: compile(text(key), slots, rules) }))
+    .map(([type, key, slots, symbol]) => ({ type, symbol: symbol ? symbol + ' ' : '', pattern: compile(text(key), slots, rules) }))
     .filter((t) => t.pattern)
     .sort((a, b) => b.pattern.weight - a.pattern.weight);
   const gossip = text(GOSSIP_KEY).split(/\{\d\}/).sort((a, b) => b.length - a.length)[0] || '';
 
   return function recognise(item) {
     const row = item && typeof item === 'object' ? item : {};
-    const message = (typeof row.message === 'string' ? row.message : '').trim().replace(SYMBOL, '');
+    const message = (typeof row.message === 'string' ? row.message : '').trim();
     const at = typeof row.time === 'string' ? Date.parse(row.time.replace(' ', 'T') + 'Z') : NaN;
     const event = { id: row.id, at, type: null, text: message };
     if (!message || message.length > MAX_LENGTH || (gossip && message.includes(gossip))) return event;
-    for (const { type, pattern } of patterns) {
-      const hit = pattern.match(message);
-      if (hit) return hit.slots ? { ...hit.slots, ...event, type } : event;
+    for (const { type, symbol, pattern } of patterns) {
+      // only the symbol this very line is written with comes off: anything else is part of a name
+      const plain = symbol && message.startsWith(symbol) ? message.slice(symbol.length) : message;
+      const hit = pattern.match(plain);
+      if (hit) return hit.slots ? { ...hit.slots, ...event, type, text: plain } : event;
     }
     return event;
   };

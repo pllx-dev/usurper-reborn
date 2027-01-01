@@ -117,6 +117,27 @@ test('a gang fight and its result are one story', () => {
   assert.deepEqual(r.justIn.map((j) => j.text), ['The Mob beat The Crew at Main Street']);
 });
 
+test('two fights between the same gangs at once: each keeps its own winner and place', () => {
+  const r = build([E('gangWar', 5, { gang: 'A', rival: 'B', place: 'Inn' }), E('gangWon', 5, { winner: 'A', loser: 'B' }),
+    E('gangWar', 5, { gang: 'B', rival: 'A', place: 'Prison' }), E('gangWon', 5, { winner: 'B', loser: 'A' })]);
+  assert.deepEqual(r.justIn.map((j) => j.text), ['B beat A at the Prison', 'A beat B at the Inn']);
+});
+
+test('a result with no fight before it is not given to a later fight', () => {
+  const r = build([E('gangWon', 5, { winner: 'A', loser: 'B', text: 'A won.' }), E('gangWar', 5, { gang: 'B', rival: 'A', place: 'Prison' })]);
+  assert.equal(r.lead.headline, 'B and A fight at the Prison');
+});
+
+test('two coronations in the same second: the later one leads', () => {
+  const r = build([E('newRuler', 5, { title: 'King', who: 'Max' }), E('newRuler', 5, { title: 'Queen', who: 'Ann' })]);
+  assert.equal(r.lead.headline, 'Queen Ann takes the throne');
+});
+
+test('a story uses the setting\'s own title for the ruler', () => {
+  const words = { ...WORDS, throne: 'command chair', titles: { King: 'Commander', Queen: 'Commander' } };
+  assert.equal(buildStories([E('newRuler', 1, { title: 'King', who: 'Max' })], words, DEFAULT_LINES, NOW).lead.headline, 'Commander Max takes the command chair');
+});
+
 test('a new ruler beats an older death; with enough time the newer story wins', () => {
   const death = E('gone', 2, DEATH);
   assert.equal(build([E('newRuler', 30, { title: 'Queen', who: 'Hilda' }), death]).lead.kind, 'newRuler');
@@ -168,8 +189,8 @@ test('a name that looks like a placeholder stays a name', () => {
 
 test('durations and counts in words', () => {
   const m = 60000;
-  assert.deepEqual([0, 59000, m, 9 * m, 12.9 * m, 13 * m, 60 * m, 119 * m, 120 * m, 13 * 60 * m].map(duration),
-    ['moments', 'moments', 'one minute', 'nine minutes', 'twelve minutes', '13 minutes', 'one hour', '119 minutes', 'two hours', '13 hours']);
+  assert.deepEqual([0, 59000, m, 9 * m, 12.9 * m, 13 * m, 60 * m, 119 * m, 120 * m, 151 * m, 13 * 60 * m].map(duration),
+    ['moments', 'moments', 'one minute', 'nine minutes', 'twelve minutes', '13 minutes', 'one hour', '119 minutes', 'two hours', 'two hours', '13 hours']);
   assert.deepEqual([2, 3, 12, 13].map(times), ['twice', 'three times', 'twelve times', '13 times']);
 });
 

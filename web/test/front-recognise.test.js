@@ -114,6 +114,19 @@ test('a language file with missing keys, or none at all, recognises less and nev
   for (const l of [{}, null, undefined, { 'news.divorce': 7 }]) assert.equal(createRecogniser(l)(item('Ann and Bo have divorced!')).type, null);
 });
 
+test('a template with two names and nothing between them is skipped, and cannot hang the server', () => {
+  const r = createRecogniser({ ...language, 'news.marriage': 'Wedding: {0}{1}' });
+  assert.equal(r(item('Wedding: Ab')).type, null);
+  assert.equal(r(item('Ann and Bo have divorced!')).type, 'divorced', 'the others still work');
+});
+
+test('only the symbol the game itself writes is taken off, so a gang keeps its whole name', () => {
+  assert.equal(ev('!!! Reds has taken control of the town!').gang, '!!! Reds');
+  assert.equal(ev('† Reds has taken control of the town!').gang, '† Reds');
+  assert.equal(ev('† † Bob was slain by Ann at Inn!').victim, '† Bob');
+  assert.equal(ev('🎂 Ann the Elf celebrates their 25th birthday!').text, '🎂 Ann the Elf celebrates their 25th birthday!');
+});
+
 test('names with special characters are only names', () => {
   const e = ev('† $& (.*) [x] was slain by __proto__ at Inn!');
   assert.deepEqual([e.type, e.victim, e.killer], ['killed', '$& (.*) [x]', '__proto__']);
@@ -123,7 +136,7 @@ test('real news: the number of each type in the fixture', () => {
   const count = {};
   const events = news.map(read);
   for (const e of events) {
-    for (const [k, v] of Object.entries(e)) if (!['id', 'at', 'type'].includes(k)) assert.match(v, /^[\p{L}\p{N}']/u, k);
+    for (const [k, v] of Object.entries(e)) if (!['id', 'at', 'type', 'text'].includes(k)) assert.match(v, /^[\p{L}\p{N}']/u, k);
   }
   events.forEach((e) => { count[e.type] = (count[e.type] || 0) + 1; });
   assert.deepEqual(count, { gone: 2, killed: 6, oldAge: 1, returned: 5, struck: 2, desecrated: 3, jailed: 3, married: 4, divorced: 2,

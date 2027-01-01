@@ -17,15 +17,14 @@
     "adTitle": "Wanted: one usurper",
     "adText": "{title} {ruler} has held the {throne} for {reign}. No experience needed.",
     "adTextPlain": "No experience needed.",
-    "adTextEmpty": "The {throne} is empty. No experience needed.",
     "adButton": "Apply in person",
     "adNote": "Plays free in your browser",
     "play": "Play",
-    "quiet": "All quiet in {town}",
-    "quietText": "Nobody has died, married or seized the {throne} lately.",
+    "quiet": "A slow news day in {town}",
+    "quietText": "Nothing has made the front page lately.",
     "delayed": "News is delayed",
     "delayedText": "The presses have stopped. The town hasn’t.",
-    "nobody": "Nobody was playing. They did this on their own."
+    "nobody": "No players at any hourly count. This town runs itself."
   },
   "colors": {
     "bg": "#0a0a0f",

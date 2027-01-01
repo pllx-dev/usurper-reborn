@@ -18,7 +18,7 @@ const story = (n, lines = []) => ({ kind: 'gone', art: 'grave', at: AT, headline
 const edition = (over = {}) => ({
   state: 'live', generatedAt: '2026-12-31T23:50:00.000Z', lead: story('L', [{ at: AT, text: 'Line L' }]), stories: [story(1), story(2), story(3)],
   justIn: [{ at: AT, text: 'Just 1' }, { at: AT, text: 'Just 2' }], bar: { town: 'Town', ruler: 'Queen Ann, one day on it', alive: '122 alive' },
-  day: { killed: 543, weddings: 21, born: 1, note: 'Nobody was playing.' }, ad: { title: 'Ad title', text: 'Ad text', button: 'Ad button', note: 'Ad note' }, ...over,
+  day: { title: 'The last 24 hours', deaths: 543, weddings: 21, births: 1, note: 'Nobody was playing.' }, ad: { title: 'Ad title', text: 'Ad text', button: 'Ad button', note: 'Ad note' }, ...over,
 });
 
 async function open(first, next) {
@@ -57,8 +57,11 @@ test('a full edition is all there', async () => {
 });
 
 test('one wedding and one birth read as one', async () => {
-  const p = await open(edition({ day: { killed: 1, weddings: 1, born: 1, note: '' } }));
-  assert.match(p.el('day').textContent, /1 killed, 1 wedding, 1 born\./);
+  const p = await open(edition({ day: { title: 'The last hour', deaths: 1, weddings: 1, births: 1, note: '' } }));
+  assert.match(p.el('day').textContent, /1 death, 1 wedding, 1 birth\./);
+  assert.equal(p.el('day-title').textContent, 'The last hour');
+  const two = await open(edition({ day: { title: 'T', deaths: 2, weddings: 0, births: 2, note: '' } }));
+  assert.match(two.el('day').textContent, /2 deaths, 0 weddings, 2 births\./);
 });
 
 test('fewer stories, no day, no ruler: no empty boxes', async () => {
@@ -131,6 +134,17 @@ test('a new lead fades in; the first one does not', async () => {
   assert.ok(!p.el('lead').classList.contains('fresh'));
   await p.pass(20000); await p.news();
   assert.ok(p.el('lead').classList.contains('fresh'));
+});
+
+test('an answer that arrives after a newer one is ignored', async () => {
+  const slow = [];
+  const p = await open(edition(), (n) => ({ status: 200, ok: true, json: () => new Promise((done) => { slow[n] = () => done(edition({ lead: story('ANSWER' + n) })); }) }));
+  await p.pass(20000); await p.news();
+  await p.pass(16000); await p.news();
+  assert.equal(p.t.fetched.length, 2);
+  slow[2](); await p.settle();
+  slow[1](); await p.settle();
+  assert.ok(p.text().includes('Headline ANSWER2'));
 });
 
 test('a failed or broken answer leaves the page as it is', async () => {

@@ -49,7 +49,7 @@ function duration(ms) {
   const minutes = Math.floor(ms / MINUTE);
   if (minutes < 1) return 'moments';
   if (minutes === 60) return 'one hour';
-  return minutes < 120 ? plural(minutes, 'minute') : plural(Math.round(minutes / 60), 'hour');
+  return minutes < 120 ? plural(minutes, 'minute') : plural(Math.floor(minutes / 60), 'hour');
 }
 const times = (n) => (n === 2 ? 'twice' : `${numberWord(n)} times`);
 const amount = (gold) => Number(String(gold).replace(/,/g, '')) || 0;
@@ -125,8 +125,21 @@ function thieves(events) {
   }));
 }
 
+// Each gang fight with its result. The game writes the fight and then how it ended, so a fight takes the first
+// result after it that no earlier fight has taken.
+function fightResults(events) {
+  const results = new Map();
+  const taken = new Set();
+  events.forEach((e, i) => {
+    if (e.type !== 'gangWar') return;
+    const end = events.slice(i + 1).find((w) => w.type === 'gangWon' && !taken.has(w) && near(w, e) && pairKey(w.winner, w.loser) === pairKey(e.gang, e.rival));
+    if (end) { taken.add(end); results.set(e, end); }
+  });
+  return results;
+}
+
 // One event, told by itself. Returns null for types that are not a story alone.
-function single(e, events) {
+function single(e, events, results) {
   const story = (line, people, values = {}, used = [e]) => ({ kind: e.type, line, values: { ...e, ...values }, people, used });
   switch (e.type) {
     case 'gone':
@@ -135,7 +148,7 @@ function single(e, events) {
       return story(e.type, [e.victim, e.killer], { place: e.place || (seen && seen.place), seen: Boolean(seen) });
     }
     case 'gangWar': {
-      const end = events.find((w) => w.type === 'gangWon' && near(w, e) && pairKey(w.winner, w.loser) === pairKey(e.gang, e.rival));
+      const end = results.get(e);
       return end ? story('gangWon', [e.gang, e.rival], { winner: end.winner, loser: end.loser }, [e, end]) : story('gangWar', [e.gang, e.rival]);
     }
     case 'cityTaken': return story(e.loser ? 'cityTakenFrom' : 'cityTaken', [e.gang, e.loser]);
@@ -154,7 +167,9 @@ function buildStories(events, words, lines, now) {
   const plain = new Set((words.noArticle || []).map((p) => String(p).toLowerCase()));
   const where = (place) => (place ? ` at ${plain.has(place.toLowerCase()) ? '' : 'the '}${place}` : '');
 
-  const valuesOf = (found) => ({ ...words, ...found.values, place: where(found.values.place),
+  const titles = words.titles || {};
+
+  const valuesOf = (found) => ({ ...words, ...found.values, title: titles[found.values.title] || found.values.title, place: where(found.values.place),
     witnesses: found.values.seen ? ` while several ${words.crowd} looked on` : '' });
   const headline = (found) => fill(lines[found.line][0], valuesOf(found));
   const write = (found) => ({
@@ -170,14 +185,17 @@ function buildStories(events, words, lines, now) {
   const threads = [...badDays(recent), ...shortMarriages(recent), ...sieges(recent), ...thieves(recent)];
   // a thread replaces the events it is made of, but a permanent death is always news by itself
   const told = new Set(threads.flatMap((t) => t.used).filter((e) => e && e.type !== 'gone'));
-  const singles = recent.map((e) => single(e, recent)).filter(Boolean);
+  const results = fightResults(recent);
+  const singles = recent.map((e) => single(e, recent, results)).filter(Boolean);
   const candidates = [...threads, ...singles.filter((s) => !told.has(s.used[0]))];
   for (const c of candidates) {
-    c.at = Math.max(...c.used.filter(Boolean).map((e) => e.at));
+    const end = c.used.filter(Boolean).reduce((a, b) => (b.at > a.at || (b.at === a.at && b.id > a.id) ? b : a));
+    c.at = end.at;
+    c.id = end.id;
     c.score = WEIGHT[c.kind] - Math.max(0, now - c.at) / (3 * MINUTE);
   }
-  // best first; between equals the newer one, then the one with more to tell
-  candidates.sort((a, b) => b.score - a.score || b.at - a.at || b.used.length - a.used.length);
+  // best first; between equals the newer one
+  candidates.sort((a, b) => b.score - a.score || b.at - a.at || b.id - a.id);
 
   // one of each kind first, so a busy day for graves is not the whole paper; then whatever is left fills the gaps
   const chosen = [];
@@ -208,4 +226,4 @@ function buildStories(events, words, lines, now) {
   return { lead: stories[0] || null, stories: stories.slice(1), justIn };
 }
 
-module.exports = { buildStories, DEFAULT_LINES, duration, times, plural, fill };
+module.exports = { buildStories, DEFAULT_LINES, duration, times, numberWord, plural, fill };

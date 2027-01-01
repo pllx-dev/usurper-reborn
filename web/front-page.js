@@ -7,12 +7,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createRecogniser } = require('./front-recognise');
-const { buildStories, DEFAULT_LINES, plural, fill } = require('./front-stories');
+const { buildStories, DEFAULT_LINES, numberWord, plural, fill } = require('./front-stories');
 const { loadSetting, themeCss, fontUrl } = require('./front-setting');
 const { escapeHtml } = require('./escape');
 
 const CACHE_MS = 10000;
 const DAY_ROWS = 24;
+const HOUR = 3600000;
+const STALE_MS = 60000;
 const FOLDER = path.join(__dirname, 'front');
 
 // 'html', 'json', or null for a request that is not the front page's
@@ -30,8 +32,9 @@ function icon({ art, colors }) {
   return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='${colors.bg}'/>${pixels.join('')}</svg>`);
 }
 
-// getEvents: news rows, newest first. getRealm: the Observatory's realm. getHistory: the last 24 hourly rows.
-function createFrontPage({ getEvents, getRealm, getHistory, setting, language, template, version = '', siteUrl = '', now = Date.now, log = () => {} }) {
+// getEvents: news rows, newest first; newsReadAt: when they were last read from the database (the reader keeps
+// serving old rows when the database does not answer, and old rows are not live news). getRealm: the Observatory's realm. getHistory: the last 24 hourly rows.
+function createFrontPage({ getEvents, newsReadAt, getRealm, getHistory, setting, language, template, version = '', siteUrl = '', now = Date.now, log = () => {} }) {
   const { words } = setting;
   const recognise = createRecogniser(language);
   const lines = { ...DEFAULT_LINES, ...setting.lines, line: { ...DEFAULT_LINES.line, ...setting.lines.line } };
@@ -41,33 +44,37 @@ function createFrontPage({ getEvents, getRealm, getHistory, setting, language, t
     try { return fn() || fallback; } catch (err) { log(`[front-page] ${what}: ${err.message}`); return fallback; }
   }
 
-  // What can be said about the throne. An empty throne is only claimed when the court says so: a realm that
-  // could not be read, or a ruler whose name is not shown, is neither a ruler nor an empty throne.
+  // What can be said about the throne. No ruler here can mean an empty throne, a court that could not be read or
+  // a name that is not shown, so the page then says nothing about it.
   function court(known) {
     const ruler = known ? read('realm', getRealm, {}).ruler : null;
-    if (!ruler) return { bar: '', ad: words.adTextPlain };
-    if (!ruler.title && !ruler.name) return { bar: '', ad: fill(words.adTextEmpty, words) };
-    if (!ruler.name) return { bar: '', ad: words.adTextPlain };
+    if (!ruler || !ruler.name) return { bar: '', ad: words.adTextPlain };
     const title = words.titles[ruler.title] || ruler.title;
     const reign = ruler.reignDays > 0 ? plural(ruler.reignDays, 'day') : 'less than a day';
     return { bar: `${title} ${ruler.name}, ${reign} on the ${words.throne}`, ad: fill(words.adText, { ...words, title, ruler: ruler.name, reign }) };
   }
 
-  function lastDay(rows) {
-    if (!rows.length) return null;
+  // The hourly counts. Each row holds what happened since the row before, so a missed hour is in the next one;
+  // players are only counted once an hour, which is all the note may say.
+  function lastDay(rows, t) {
+    const from = rows.length ? Date.parse(rows[0].taken_at) : NaN;
+    if (!Number.isFinite(from)) return null;
+    const hours = Math.min(DAY_ROWS, Math.max(1, Math.floor((t - from) / HOUR) + 1));
+    const title = hours === 1 ? 'The last hour' : `The last ${numberWord(hours)} hours`;
     const nobody = rows.length >= DAY_ROWS && rows.every((r) => r.players_online === 0);
-    return { killed: sum(rows, 'deaths'), weddings: sum(rows, 'marriages'), born: sum(rows, 'births'), note: nobody ? words.nobody : '' };
+    return { title, deaths: sum(rows, 'deaths'), weddings: sum(rows, 'marriages'), births: sum(rows, 'births'), note: nobody ? words.nobody : '' };
   }
 
   function build() {
     const t = now();
     // A running world always has news, so none at all means it could not be read.
-    const news = read('news', getEvents, []);
+    const rowsRead = read('news', getEvents, []);
+    const news = newsReadAt && t - newsReadAt() > STALE_MS ? [] : rowsRead;
     const state = news.length ? 'live' : 'delayed';
     const { lead, stories, justIn } = buildStories(news.map(recognise), words, lines, t);
     const send = ({ people, ...story }) => story;
     const notice = (title, text) => ({ kind: '', art: '', at: '', headline: fill(title, words), body: fill(text, words), lines: [] });
-    const rows = read('history', getHistory, []);
+    const rows = news.length ? read('history', getHistory, []) : [];
     const throne = court(news.length > 0);
     const alive = rows.length ? Number(rows[rows.length - 1].npcs_alive) || 0 : 0;
     return {
@@ -77,7 +84,7 @@ function createFrontPage({ getEvents, getRealm, getHistory, setting, language, t
       stories: stories.map(send),
       justIn,
       bar: { town: words.town, ruler: throne.bar, alive: alive ? `${alive.toLocaleString('en-US')} ${words.crowd} alive` : '' },
-      day: lastDay(rows),
+      day: lastDay(rows, t),
       ad: { title: words.adTitle, text: throne.ad, button: words.adButton, note: words.adNote },
     };
   }

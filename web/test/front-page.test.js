@@ -16,14 +16,15 @@ const template = fs.readFileSync(path.join(WEB, 'front', 'page.html'), 'utf8');
 const station = loadSetting(path.join(__dirname, 'fixtures', 'setting-station.json'), fs, assert.fail);
 const row = (message, minutesAgo = 5) => ({ id: 1, message, category: 'npc', time: new Date(NOW - minutesAgo * 60000).toISOString().slice(0, 19).replace('T', ' ') });
 const death = (victim = 'Ondine Ashwick', killer = 'Liesel Bramblewood') => row(`☠ ${victim} has been slain by ${killer} and will not return. The realm mourns.`);
-const hour = (players = 0) => ({ npcs_alive: 122, deaths: 10, births: 1, marriages: 2, players_online: players });
+const hour = (players = 0, ago = 0) => ({ taken_at: new Date(Date.UTC(2026, 11, 31, 23) - ago * 3600000).toISOString(), npcs_alive: 122, deaths: 10, births: 1, marriages: 2, players_online: players });
+const day = (n = 24, players = () => 0) => Array.from({ length: n }, (_, i) => hour(players(i), n - 1 - i));
 const fail = () => { throw new Error('database is locked'); };
 
 function page(over = {}) {
   const logs = [];
   const p = createFrontPage({
     getEvents: () => [death()], getRealm: () => ({ ruler: { title: 'Queen', name: 'Hilda Everhart', reignDays: 1 } }),
-    getHistory: () => Array.from({ length: 24 }, () => hour()), setting: DEFAULT_SETTING, language, template, siteUrl: 'https://example.test',
+    getHistory: () => day(), setting: DEFAULT_SETTING, language, template, siteUrl: 'https://example.test',
     now: () => NOW, log: (m) => logs.push(m), ...over,
   });
   return Object.assign(p, { logs });
@@ -50,33 +51,55 @@ test('a live edition', () => {
   assert.equal(e.lead.headline, 'Ondine Ashwick is dead and will not return');
   assert.equal('people' in e.lead, false, 'the working list of names is not sent');
   assert.deepEqual(e.bar, { town: 'Dorashire', ruler: 'Queen Hilda Everhart, one day on the throne', alive: '122 townsfolk alive' });
-  assert.deepEqual(e.day, { killed: 240, weddings: 48, born: 24, note: 'Nobody was playing. They did this on their own.' });
+  assert.deepEqual(e.day, { title: 'The last 24 hours', deaths: 240, weddings: 48, births: 24, note: 'No players at any hourly count. This town runs itself.' });
   assert.deepEqual(e.ad, { title: 'Wanted: one usurper', text: 'Queen Hilda Everhart has held the throne for one day. No experience needed.', button: 'Apply in person', note: 'Plays free in your browser' });
 });
 
-test('nobody playing is claimed only for 24 hours of zeroes', () => {
+test('no players is claimed only for 24 hourly counts of zero', () => {
   const note = (rows) => page({ getHistory: () => rows }).edition().day?.note;
-  assert.equal(note(Array.from({ length: 23 }, () => hour())), '');
-  assert.equal(note(Array.from({ length: 24 }, (_, i) => hour(i === 7 ? 1 : 0))), '');
-  assert.equal(note(Array.from({ length: 24 }, () => ({ ...hour(), players_online: null }))), '');
+  assert.equal(note(day(23)), '');
+  assert.equal(note(day(24, (i) => (i === 7 ? 1 : 0))), '');
+  assert.equal(note(day(24, () => null)), '');
   assert.equal(page({ getHistory: () => [] }).edition().day, null);
+});
+
+test('the day says how many hours it covers', () => {
+  const title = (rows) => page({ getHistory: () => rows }).edition().day?.title;
+  assert.equal(title(day(5)), 'The last five hours');
+  assert.equal(title(day(1)), 'The last hour');
+  assert.equal(title(day(24).filter((_, i) => i !== 9)), 'The last 24 hours', 'a missed hour is counted in the next one');
+  assert.equal(title([{ ...hour(), taken_at: 'soon' }]), undefined);
+});
+
+test('news that could not be read again for a minute is delayed, not live', () => {
+  let t = NOW;
+  const p = page({ now: () => t, newsReadAt: () => NOW });
+  assert.equal(p.edition().state, 'live');
+  t += 59000; assert.equal(p.edition().state, 'live');
+  t += 12000;
+  const e = p.edition();
+  assert.deepEqual([e.state, e.justIn.length, e.day, e.bar.alive], ['delayed', 0, null, '']);
 });
 
 test('the throne: a new reign, an empty throne, and a throne nobody can tell us about', () => {
   const ad = (ruler) => page({ getRealm: () => ({ ruler }) }).edition();
   assert.equal(ad({ title: 'King', name: 'Gary', reignDays: 0 }).ad.text, 'King Gary has held the throne for less than a day. No experience needed.');
   assert.equal(ad({ title: 'King', name: 'Gary', reignDays: 40 }).bar.ruler, 'King Gary, 40 days on the throne');
-  assert.equal(ad({ title: '', name: '', reignDays: 0 }).ad.text, 'The throne is empty. No experience needed.');
   assert.equal(ad({ title: '', name: '', reignDays: 0 }).bar.ruler, '');
-  // a ruler whose name may not be shown is not an empty throne; neither is a realm that could not be read
-  assert.equal(ad({ title: 'King', name: '', reignDays: 3 }).ad.text, 'No experience needed.');
+  // the realm looks the same for an empty throne, a court that could not be read and (but for the title) a ruler
+  // whose name is not shown, so none of them is called an empty throne
+  for (const r of [{ title: '', name: '', reignDays: 0 }, { title: 'King', name: '', reignDays: 3 }]) assert.equal(ad(r).ad.text, 'No experience needed.');
   assert.equal(page({ getRealm: fail }).edition().ad.text, 'No experience needed.');
   assert.equal(page({ getEvents: () => [] }).edition().ad.text, 'No experience needed.');
 });
 
 test('news but no story is a quiet day', () => {
   const e = page({ getEvents: () => [row('Tensions are rising between Ann and Bo at the Inn.')] }).edition();
-  assert.deepEqual([e.state, e.lead.headline, e.justIn.length], ['quiet', 'All quiet in Dorashire', 1]);
+  assert.deepEqual([e.state, e.lead.headline, e.justIn.length], ['quiet', 'A slow news day in Dorashire', 1]);
+  // an unclear wedding is no story, but it did happen: the lead must not deny what Just in reports
+  const w = page({ getEvents: () => [row('Wedding Bells! Salt and Pepper and Bo have gotten married!')] }).edition();
+  assert.equal(w.justIn.length, 1);
+  assert.equal(w.lead.body, 'Nothing has made the front page lately.');
 });
 
 test('no news at all, or sources that fail: news is delayed, and the way in is still there', () => {
@@ -162,7 +185,7 @@ test('the page files name no colour, place or title of their own', () => {
 // ---- opening it from the environment, and answering
 
 const ENV = { FRONT_PAGE: 'paper', SETTING_FILE: path.join(WEB, '..', 'mods', 'setting.json'), LANGUAGE_FILE: path.join(WEB, '..', 'Localization', 'en.json'), SITE_URL: 'https://example.test/' };
-const SOURCES = { getEvents: () => [death()], getRealm: () => ({ ruler: { title: '', name: '', reignDays: 0 } }), getHistory: () => [] };
+const SOURCES = { getEvents: () => [death()], getRealm: () => ({ ruler: { title: '', name: '', reignDays: 0 } }), getHistory: () => [], newsReadAt: () => NOW };
 function ask(front, method, url) {
   const res = { headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, writeHead(s) { this.status = s; }, end(b) { this.body = b; } };
   return { handled: front.handle({ method, url }, res), res };
@@ -200,4 +223,5 @@ test('ssh-proxy.js asks the front page before anything else answers', () => {
   const handler = src.slice(src.indexOf('function handleHttpRequest(req, res) {'));
   const at = handler.indexOf('if (frontPage && frontPage.handle(req, res)) return;');
   assert.ok(at > 0 && at < handler.indexOf('staticFilePath('), 'the call comes before the static files');
+  assert.match(src, /newsReadAt: \(\) => dashEventsCacheTime,/);
 });

@@ -4999,6 +4999,7 @@ accountMail.start();
 // Parallax: the newspaper front page, on with FRONT_PAGE=paper (null otherwise)
 const frontPage = openFrontPage(process.env, {
   getEvents: getDashEvents,
+  newsReadAt: () => dashEventsCacheTime,
   getRealm: dashObservatory.realm,
   getHistory: () => dashHistory.rows(24),
 });

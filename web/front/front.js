@@ -111,9 +111,10 @@
         text.appendChild(number);
         text.appendChild(make('span', after));
       };
-      count(day.killed, ' killed, ');
+      byId('day-title').textContent = day.title;
+      count(day.deaths, day.deaths === 1 ? ' death, ' : ' deaths, ');
       count(day.weddings, day.weddings === 1 ? ' wedding, ' : ' weddings, ');
-      count(day.born, ' born.' + (day.note ? ' ' + day.note : ''));
+      count(day.births, (day.births === 1 ? ' birth.' : ' births.') + (day.note ? ' ' + day.note : ''));
     },
     justIn: function (items) { fillLines(byId('just-in'), items); byId('just-in-box').hidden = !items.length; }
   };
@@ -132,6 +133,8 @@
   // ------------------------------------------------------------ following the news
 
   var last = 0;
+  var asked = 0;
+  var drawn = 0;          // the latest request whose answer is on the page
   var waiting = false;
   var missed = false;
 
@@ -143,9 +146,10 @@
       return;
     }
     last = Date.now();
+    var mine = ++asked;
     fetch('/api/front')
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (edition) { if (edition && edition.lead) draw(edition); })
+      .then(function (edition) { if (edition && edition.lead && mine > drawn) { drawn = mine; draw(edition); } })
       .catch(function () { /* the page stays as it is; the next look tries again */ });
   }
 

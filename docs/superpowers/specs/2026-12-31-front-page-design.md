@@ -68,20 +68,22 @@ Same layout as mockup 1, top to bottom:
 2. **Lead story** with a pixel picture, beside the **"Wanted: one usurper"** advertisement and its button,
    which opens `/play/`. On a phone the advertisement comes straight after the lead's first paragraph.
 3. **Up to three smaller stories.**
-4. **The last 24 hours** in one sentence (killed, married, born), and **Just in**, the six latest items.
+4. **The last 24 hours** in one sentence (deaths, weddings, births), and **Just in**, the six latest items.
 5. **Footer:** link to the dashboard, the source code, and credit to Usurper Reborn and to Jakob Dangarden's
    original game.
 
 Changes from the mockup:
 - "The last one didn't last either" goes. The page has no record of earlier rulers to back it up.
-- "Nobody was playing" shows only when the hourly records say nobody was online for the whole 24 hours.
+- "Nobody was playing" became "No players at any hourly count", shown only for 24 counts of zero: the game counts
+  players once an hour, so a short visit in between is not seen.
+- The advertisement never says the throne is empty: the data cannot tell that from a court that could not be read.
 - "Bad evening" becomes "A bad day for...", and headlines say "after nine minutes" instead of giving clock times:
   the server does not know the reader's time zone, and link previews have none.
 - The link reads "Watch the town live" until stage 2 adds the map.
 
 States:
-- **Quiet world** (no recent news): "All quiet in {town}" as the lead, with the advertisement still there.
-- **Database unavailable:** the page still loads with the paper's name, the advertisement and "News is delayed".
+- **Quiet world** (news, but no story in the last 6 hours): "A slow news day in {town}" as the lead, with the advertisement still there.
+- **Database unavailable,** or no fresh news for a minute: the page still loads with the paper's name, the advertisement and "News is delayed".
 - **Fewer than three stories:** the row shrinks. No filler.
 
 Times show in the visitor's own time zone.
@@ -105,7 +107,7 @@ The world writes its news in English, so that is the language matched.
 3. **Pick the lead** by weight: a new ruler 100, city changes hands 80, permanent death 70, ruler overthrown
    100, a thread 50, old-age death 40, gang war 40, wedding 30, ordinary death 20. Take off 1 point for every 3 minutes of age.
    The highest score leads; a tie goes to the newer one.
-4. **Fill the smaller stories** the same way, with no person or gang appearing in two stories.
+4. **Fill the smaller stories** the same way, one of each kind first, with no person or gang appearing in two stories.
 5. **Write them** from short templates filled with the event's names, places and times. A wedding, murder or
    fight also gets the "witnessed by" detail when a matching news item exists.
 
