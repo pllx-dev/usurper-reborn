@@ -24,7 +24,14 @@ does them. Live at https://usurper.pllx.group (ceu-srv, `deploy/pllx/`).
   renamed classes and races, yōkai, kami, Kawaraban news, world reset. Awaiting
   owner's corrections, then design doc.
 
-## Old look on the current site (proposed; design not written or approved)
+## Front page and dashboard (stage 1 design written 2026-12-31, waiting for the owner's approval)
+
+- [ ] **Stage 1: setting file and broadsheet front page** ([design](docs/superpowers/specs/2026-12-31-front-page-design.md)).
+  Replaces "Old theme on the landing page" below.
+- [ ] **Stage 2: dashboard** in the same look: newsroom wire, network map, charts, NPC comparison.
+- [ ] **Stage 3: town crier** door into the game.
+
+### Background and details
 
 Upstream redesigned the player site on 2026-10-30/31. The owner prefers the old look and
 suggested keeping the newer dashboard and its features but putting the old theme on it.

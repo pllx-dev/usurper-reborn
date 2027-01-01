@@ -33,3 +33,13 @@ with "Origin not allowed". The list moved to `web/ws-origin.js` and also admits 
 full report on its data volume and posts nothing; `/admin` lists the files. Chosen over the web
 proxy's `/api/bug-report` route (public, and carries a shortened report) and a database table
 (changes upstream's schema). Unset, the game behaves as upstream's does.
+
+## 2026-12-31 — Three front pages, one job each
+
+The broadsheet is the front page, the newsroom wire opens the dashboard, and the town crier is the door
+into the game, built in that order. The owner chose this over putting all three on one page or letting
+each setting pick one; those options and the mockups are kept in
+`docs/superpowers/specs/2026-12-31-front-page-design.md` and `docs/superpowers/mockups/`.
+
+The site must work for any setting the engine runs. Design, not yet approved: words and look come from one
+setting file, and news is recognised from the game's own language file.
